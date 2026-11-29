@@ -1,5 +1,9 @@
 # PIV1 technical pilot checkpoint
 
+## Direct reserve prototype qualified locally
+
+The strict isolated V2 source is c791495. The local candidate a58d4d0 replaces small-shortfall DEX preparation with a protected withdrawal from the official JitoSOL reserve. Five complete local Bank cycles, two historical receipt versions, Testnet reads, exact ELF and a bounded public trial proposal are recorded in the [qualification report](PIV1_DIRECT_RESERVE_LOCAL.md). The all-in 15-bps cap is a test hypothesis pending founder decision. M4 remains OPEN_UNWAIVED, D-114 remains paused, and public execution requires separate approval.
+
 ## D-113 preferred-source partition approved for local qualification
 
 19 November 2026 UTC. The founder approved integration of the exact preferred

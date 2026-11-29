@@ -1,5 +1,9 @@
 # PIV1 Decision Register v0.2
 
+## Founder-directed local experiment on direct Jito reserve liquidity
+
+CONFIRMED local scope for replacing the small-shortfall DEX route in strict V2. PROVISIONAL total cost limit of 15 bps for the prototype. OPEN founder choice of the public candidate limit and future public trial approval. The original D-108 swap ceiling applies only to previously earned rights on already-open historical rounds. [Local implementation, results and proposed public budget](PIV1_DIRECT_RESERVE_LOCAL.md)
+
 **Project:** HTFP Project  
 **Component:** PIV1 - Perpetual Income Vault 1  
 **Date:** 2026-09-08

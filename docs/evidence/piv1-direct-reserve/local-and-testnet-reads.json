@@ -1,0 +1,446 @@
+{
+  "status": "PROVISIONAL local Testnet candidate. Public evidence is read-only.",
+  "sourceCommit": "a58d4d00fac7142379900a231e94e0824a4130bf",
+  "qualifiedSource": "c7914950242ac07927eed38a5e1dc3cf2e5f13a8",
+  "local": {
+    "passed": true,
+    "cycles": [
+      {
+        "actual_credit": 999200,
+        "book": 1000000,
+        "cost_lamports": 800,
+        "fee_units": 800,
+        "full_contribution": 1609000000,
+        "hwm": 18999000001,
+        "integration_cu": 611481,
+        "kif_after": 40001214,
+        "kind": "reserve_cycle",
+        "prepare_cu": 693045,
+        "settlement_cu": 748130,
+        "shortfall": 1000000,
+        "spent_units": 1000000,
+        "total_cu": 2052656
+      },
+      {
+        "actual_credit": 4108,
+        "book": 4113,
+        "cost_lamports": 5,
+        "fee_units": 4,
+        "full_contribution": 1609995887,
+        "hwm": 25491829332,
+        "integration_cu": 610243,
+        "kif_after": 40001233,
+        "kind": "reserve_cycle",
+        "prepare_cu": 691313,
+        "settlement_cu": 746668,
+        "shortfall": 4113,
+        "spent_units": 3066,
+        "total_cu": 2048224
+      },
+      {
+        "actual_credit": 1498799999,
+        "book": 1499999999,
+        "cost_lamports": 1200000,
+        "fee_units": 1200000,
+        "full_contribution": 110000001,
+        "hwm": 17500000003,
+        "integration_cu": 611559,
+        "kif_after": 39971420,
+        "kind": "reserve_cycle",
+        "prepare_cu": 692431,
+        "settlement_cu": 748732,
+        "shortfall": 1499999999,
+        "spent_units": 1499999999,
+        "total_cu": 2052722
+      },
+      {
+        "actual_credit": 49960000,
+        "book": 50000000,
+        "cost_lamports": 40000,
+        "fee_units": 40000,
+        "full_contribution": 1560000000,
+        "hwm": 18950000001,
+        "integration_cu": 611534,
+        "kif_after": 40000240,
+        "kind": "reserve_cycle",
+        "prepare_cu": 692414,
+        "settlement_cu": 748695,
+        "shortfall": 50000000,
+        "spent_units": 50000000,
+        "total_cu": 2052643
+      },
+      {
+        "actual_credit": 39968000,
+        "book": 40000000,
+        "cost_lamports": 32000,
+        "fee_units": 32000,
+        "full_contribution": 1570000000,
+        "hwm": 18960000002,
+        "integration_cu": 611573,
+        "kif_after": 40000438,
+        "kind": "reserve_cycle",
+        "prepare_cu": 692443,
+        "settlement_cu": 748754,
+        "shortfall": 40000000,
+        "spent_units": 40000000,
+        "total_cu": 2052770
+      }
+    ],
+    "executables": {
+      "PIV": {
+        "sha256": "859efe8991a1c6e202dbde790aa44df44b7022fb12b280689fa0babe7710ae36",
+        "bytes": 919416,
+        "program": "FxJAXiBCyA6HQhA9T5yhihGJsY4WRAW5XPdsMdhhrDR"
+      },
+      "CALLER": {
+        "sha256": "95d0811d25f9df7d21f230e34ce93fcb37d22a9b4fe1365f07cd339e9ad165f1",
+        "bytes": 980096,
+        "program": "SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf"
+      },
+      "TOKEN": {
+        "sha256": "8190d3f7ceb6cb7a7a8d8924bff89f9f611e15ce1f806f2b6237f3311a98f697",
+        "bytes": 108600,
+        "program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+      },
+      "POOL": {
+        "sha256": "6c0cb7ef5da80a23c3ad85d7fec566f3cc17b815d428daec84bb916441a2a143",
+        "bytes": 1106080,
+        "program": "SPoo1Ku8WFXoNDMHPsrGSTSG1Y47rzgn41SLUNakuHy"
+      },
+      "STAKE": {
+        "sha256": "3d2d39c596ce8be2d47816b4ee5db9fc759d80fde54b08c930ad0b6daed64c2c",
+        "bytes": 212056,
+        "program": "Stake11111111111111111111111111111111111111"
+      }
+    },
+    "runtime": "local Agave Bank 4.2.0",
+    "public_transaction_count": 0,
+    "fixture_profile": "strict-reserve-fixture",
+    "validator_list_bytes": 730009,
+    "populated_validators": 2,
+    "prior_kif_liability_lamports": 1234,
+    "legacy_fixtures": "Synthetic open V2/V3 rounds, 95% prior DEX floor with actual output 96% of debit; independent baseline ELF test retained.",
+    "payer_signatures": "In-memory Ed25519, verified by Agave FullVerification. PIV1 PDA signature checked by external CPI programs.",
+    "message_profile": "Version 0, preseeded local lookup table; live lookup table/address coverage, Blockhash, packet fees and public runtime CU are unproven. Three independent transactions per new cycle.",
+    "max_any_success_CU": 1046785,
+    "max_new_prepare_CU": 693045,
+    "max_new_settle_CU": 748754,
+    "max_new_integrate_CU": 611573,
+    "max_any_wire_bytes": 343,
+    "max_new_route_wire_bytes": 330,
+    "new_route_CPI_log": "SPoo1Ku8WFXoNDMHPsrGSTSG1Y47rzgn41SLUNakuHy at depth 2: Instruction: WithdrawSolWithSlippage; TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA and Stake11111111111111111111111111111111111111 at depth 3."
+  },
+  "publicSnapshot": {
+    "status": "PUBLIC READ ONLY. Quoted economics and prospective admission; no public prototype execution.",
+    "endpoint": "https://api.testnet.solana.com",
+    "genesis": "4uhcVJyU9pJkvQyS88uRDiswHXSCkY3zQawwpjk2NsNY",
+    "observationUTC": "2026-11-29T23:30:24.426277+00:00",
+    "finalizedContext": {
+      "apiVersion": "4.5.0-beta.0",
+      "slot": 470639714
+    },
+    "installed": {
+      "program": "FxJAXiBCyA6HQhA9T5yhihGJsY4WRAW5XPdsMdhhrDR",
+      "programData": "Fr7sxef6YNEbN5k35tV3PCtG6r6CtNRY4MPNFsX2atVZ",
+      "deploymentSlot": 467766588,
+      "upgradeAuthority": "7h92e5jpcFZSTqtpyUJzKMfA5jVkG6scaMk7dUKXSsbJ",
+      "ELFLength": 967696,
+      "ELFSha256": "2ea454e9eac013bab063651c6691bf1cf84fad3e5d3e0b67375f2603e4138109",
+      "programDataBalanceLamports": 2492262675,
+      "multisig": "2fAMcdsTDRbtoGfqhAM5zf4crQFaQFjWPJ5f23UqmeE5",
+      "vaultIndex": 0,
+      "squadsProgram": "SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf",
+      "threshold": 4,
+      "memberCount": 6,
+      "allMembersPermissions7": true,
+      "governanceTransactionIndex": 2,
+      "timeLockSeconds": 0
+    },
+    "pool": {
+      "program": "SPoo1Ku8WFXoNDMHPsrGSTSG1Y47rzgn41SLUNakuHy",
+      "pool": "Jito4APyf642JPZPx3hGc6WWJ8zPKtRbRs4P815Awbb",
+      "mint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
+      "validatorList": "G5N6K3qW86GSkNEpywcbJk42LjEZoshzECFg1LNVjSLa",
+      "withdrawPDA": "6iQKfEyhr3bZMotVkW6beNZz5CPAkiwvgV2CTje9pVSS",
+      "managerFee": "8yoigZfzZ1nNaadumY9uPVD118225UYHTDpmjpr2nrSa",
+      "reserve": "CzKqc9cs4XpyG6y4peQgk3vBjPyqhktmfqaMuMBCXCqm",
+      "totalLamports": 4475028630821,
+      "recordedSupply": 3335403244837,
+      "actualMintSupply": 3335403244837,
+      "poolEpoch": 1102,
+      "clockEpoch": 1102,
+      "clockUnixTimestamp": 1795995021,
+      "solWithdrawalFeeNumerator": 1,
+      "solWithdrawalFeeDenominator": 1000,
+      "nextSolWithdrawalFee": null,
+      "optionalSolWithdrawAuthority": null,
+      "reserveLamports": 4385117083557,
+      "storedRentExemptReserve": 2282880,
+      "currentRentFor200Bytes": 844600,
+      "availableLamports": 4385114800677
+    },
+    "instance": {
+      "configVersion": 2,
+      "unpaused": true,
+      "roundVersion": 3,
+      "phase": "Idle",
+      "PIVAuthority": "CVgZuhdfTN9LCz9V4ewntBfbGhvimMvhcUYxmoDeQofj",
+      "ledger": {
+        "accounted_historical_jitosol_units": 111804320,
+        "accounted_pending_jitosol_units": 0,
+        "accounted_historical_sol_lamports": 0,
+        "accounted_pending_sol_lamports": 0,
+        "protected_principal_hwm_lamports": 149999999,
+        "cumulative_contribution_value_lamports": 149999999,
+        "next_cycle_yield_lamports": 0,
+        "collective_kif_carry_lamports": 0,
+        "kif_claim_liability_lamports": 0,
+        "cumulative_permanent_compound_lamports": 0,
+        "minimum_distribution_interval_seconds": 864000,
+        "next_distribution_sequence": 0
+      },
+      "lastSuccessfulPreparation": null,
+      "lastValidInsufficientAttempt": null,
+      "recordedTechnicalReserves": {
+        "pending_sol_vault": "329600",
+        "principal_sol_queue": "329600",
+        "operational_sol_vault": "329600",
+        "distribution_escrow": "329600",
+        "kif_sol_vault": "329600"
+      },
+      "historicalBookLamports": 150005110,
+      "grossYieldLamports": 5111,
+      "grossAllocationLamports": {
+        "htfp": 3015,
+        "compound": 996,
+        "team": 996,
+        "kif": 102,
+        "dust": 2
+      },
+      "outgoingLamports": 4113,
+      "usedPendingLamports": 0,
+      "usedCarryLamports": 0,
+      "currentShortfallLamports": 4113,
+      "quoteForCurrentShortfall": {
+        "shortfallBudgetLamports": 4113,
+        "historicalUnits": 111804320,
+        "grossInputUnits": 3066,
+        "bookDebitLamports": 4113,
+        "unspentBudgetLamports": 0,
+        "feeUnits": 4,
+        "burnedUnits": 3062,
+        "nativeOutputLamports": 4108,
+        "totalCostLamports": 5
+      }
+    },
+    "illustrativeCurrentPoolQuotes": [
+      {
+        "shortfallBudgetLamports": 1,
+        "historicalUnits": 111804320,
+        "grossInputUnits": 1,
+        "bookDebitLamports": 1,
+        "unspentBudgetLamports": 0,
+        "feeUnits": 1,
+        "burnedUnits": 0,
+        "nativeOutputLamports": 0,
+        "totalCostLamports": 1
+      },
+      {
+        "shortfallBudgetLamports": 100,
+        "historicalUnits": 111804320,
+        "grossInputUnits": 75,
+        "bookDebitLamports": 100,
+        "unspentBudgetLamports": 0,
+        "feeUnits": 1,
+        "burnedUnits": 74,
+        "nativeOutputLamports": 99,
+        "totalCostLamports": 1
+      },
+      {
+        "shortfallBudgetLamports": 1000,
+        "historicalUnits": 111804320,
+        "grossInputUnits": 745,
+        "bookDebitLamports": 999,
+        "unspentBudgetLamports": 1,
+        "feeUnits": 1,
+        "burnedUnits": 744,
+        "nativeOutputLamports": 998,
+        "totalCostLamports": 1
+      },
+      {
+        "shortfallBudgetLamports": 4113,
+        "historicalUnits": 111804320,
+        "grossInputUnits": 3066,
+        "bookDebitLamports": 4113,
+        "unspentBudgetLamports": 0,
+        "feeUnits": 4,
+        "burnedUnits": 3062,
+        "nativeOutputLamports": 4108,
+        "totalCostLamports": 5
+      },
+      {
+        "shortfallBudgetLamports": 10000,
+        "historicalUnits": 111804320,
+        "grossInputUnits": 7453,
+        "bookDebitLamports": 9999,
+        "unspentBudgetLamports": 1,
+        "feeUnits": 8,
+        "burnedUnits": 7445,
+        "nativeOutputLamports": 9988,
+        "totalCostLamports": 11
+      },
+      {
+        "shortfallBudgetLamports": 100000,
+        "historicalUnits": 111804320,
+        "grossInputUnits": 74534,
+        "bookDebitLamports": 100000,
+        "unspentBudgetLamports": 0,
+        "feeUnits": 75,
+        "burnedUnits": 74459,
+        "nativeOutputLamports": 99899,
+        "totalCostLamports": 101
+      },
+      {
+        "shortfallBudgetLamports": 1000000,
+        "historicalUnits": 111804320,
+        "grossInputUnits": 745337,
+        "bookDebitLamports": 1000000,
+        "unspentBudgetLamports": 0,
+        "feeUnits": 746,
+        "burnedUnits": 744591,
+        "nativeOutputLamports": 998999,
+        "totalCostLamports": 1001
+      },
+      {
+        "shortfallBudgetLamports": 10000000,
+        "historicalUnits": 111804320,
+        "grossInputUnits": 7453367,
+        "bookDebitLamports": 9999999,
+        "unspentBudgetLamports": 1,
+        "feeUnits": 7454,
+        "burnedUnits": 7445913,
+        "nativeOutputLamports": 9989998,
+        "totalCostLamports": 10001
+      },
+      {
+        "shortfallBudgetLamports": 100000000,
+        "historicalUnits": 111804320,
+        "grossInputUnits": 74533674,
+        "bookDebitLamports": 100000000,
+        "unspentBudgetLamports": 0,
+        "feeUnits": 74534,
+        "burnedUnits": 74459140,
+        "nativeOutputLamports": 99899999,
+        "totalCostLamports": 100001
+      }
+    ],
+    "quoteScope": "Largest input fitting the supplied historical book budget of the strict instance at a single pool ratio. Fee ceiling in JitoSOL units; native proceeds floor. Total cost is the whole-position historical debit less native proceeds. Unspent budget is separate. Only currentShortfallLamports reflects the observed yield. No external network fee in a protocol cost.",
+    "networkFeeReadOnly": {
+      "description": "Single signer, no instructions, unsigned fee-only message with fresh finalized blockhash. No transaction constructed or submitted.",
+      "slot": 470639721,
+      "lamportsPerSignature": 5000,
+      "rentSizeZero": 329600,
+      "rentSizeOne": 332175,
+      "lamportsPerByte": 2575,
+      "accountOverheadBytes": 128,
+      "loaderBufferMetadataBytes": 37,
+      "programDataMetadataBytes": 45
+    }
+  },
+  "dependencies": {
+    "finalizedContext": {
+      "apiVersion": "4.5.0-beta.0",
+      "slot": 470640067
+    },
+    "dependencies": {
+      "3gvYRKWyXRR9xKWe1ZjPhLY5ZJRN7KDB4rFZFGoJfFk2": {
+        "owner": "BPFLoaderUpgradeab1e11111111111111111111111",
+        "ELFMatch": true,
+        "currentELFSHA256": "8190d3f7ceb6cb7a7a8d8924bff89f9f611e15ce1f806f2b6237f3311a98f697",
+        "capturedELFSHA256": "8190d3f7ceb6cb7a7a8d8924bff89f9f611e15ce1f806f2b6237f3311a98f697",
+        "source": "token_programdata.bin",
+        "deploymentSlot": 396236256,
+        "currentPayloadBytes": 108600
+      },
+      "6WU8Nxarf9fudRK5atWwjLY4vFaw5UrrWhL88qz7iCMJ": {
+        "owner": "BPFLoaderUpgradeab1e11111111111111111111111",
+        "ELFMatch": true,
+        "currentELFSHA256": "3d2d39c596ce8be2d47816b4ee5db9fc759d80fde54b08c930ad0b6daed64c2c",
+        "capturedELFSHA256": "3d2d39c596ce8be2d47816b4ee5db9fc759d80fde54b08c930ad0b6daed64c2c",
+        "source": "stake_programdata.bin",
+        "deploymentSlot": 431228256,
+        "currentPayloadBytes": 212056
+      },
+      "EmiU8AQkB2sswTxVB6aCmsAJftoowZGGDXuytm6X65R3": {
+        "owner": "BPFLoaderUpgradeab1e11111111111111111111111",
+        "ELFMatch": true,
+        "currentELFSHA256": "6c0cb7ef5da80a23c3ad85d7fec566f3cc17b815d428daec84bb916441a2a143",
+        "capturedELFSHA256": "6c0cb7ef5da80a23c3ad85d7fec566f3cc17b815d428daec84bb916441a2a143",
+        "source": "stakePool_programdata.bin",
+        "deploymentSlot": 449298827,
+        "currentPayloadBytes": 1106080
+      }
+    },
+    "publicRoles": {
+      "6iQKfEyhr3bZMotVkW6beNZz5CPAkiwvgV2CTje9pVSS": null,
+      "CVgZuhdfTN9LCz9V4ewntBfbGhvimMvhcUYxmoDeQofj": null,
+      "5pukxBoNYTAv5rJTJqNtbjihCWrYwk5ZCCY6Cz7hse8H": {
+        "owner": "11111111111111111111111111111111",
+        "executable": false,
+        "lamports": 329600,
+        "dataLength": 0
+      },
+      "DA9QDmRd7WGSSNC1iaqQASG6PmEasd6GLsAdghrYsWEM": {
+        "owner": "11111111111111111111111111111111",
+        "executable": false,
+        "lamports": 329600,
+        "dataLength": 0
+      }
+    }
+  },
+  "publicTrialProposal": {
+    "genesis": "4uhcVJyU9pJkvQyS88uRDiswHXSCkY3zQawwpjk2NsNY",
+    "slot": 470642184,
+    "observedUTC": "2026-11-29T23:39:15.079587+00:00",
+    "ELF": "859efe8991a1c6e202dbde790aa44df44b7022fb12b280689fa0babe7710ae36",
+    "bytes": 919416,
+    "seed": "piv1-rs-859efe8991a1c6e202dbde79",
+    "buffer": "2im98N3ohcKgbNF7p4zxRu9eL7SbXugasaUmKo7XqPVE",
+    "writer": "5PBQruUvUg9DrMJ1onM8iM2BXxPcqjRZYmfY9Gbb6DnP",
+    "feePayer": "GyG1L1eUUpPdawicQdg6cafLBZNGNYLGbWgFud3aEpgb",
+    "proposedOperationalFundingSource": "4WKQg3Sm8bvHS8DBmxoiMMi4Fev4mJU6ZLwGSTg6jDna",
+    "accounts": [
+      {
+        "key": "2im98N3ohcKgbNF7p4zxRu9eL7SbXugasaUmKo7XqPVE",
+        "exists": false
+      },
+      {
+        "key": "5PBQruUvUg9DrMJ1onM8iM2BXxPcqjRZYmfY9Gbb6DnP",
+        "lamports": 329600,
+        "owner": "11111111111111111111111111111111"
+      },
+      {
+        "key": "GyG1L1eUUpPdawicQdg6cafLBZNGNYLGbWgFud3aEpgb",
+        "lamports": 329600,
+        "owner": "11111111111111111111111111111111"
+      },
+      {
+        "key": "4WKQg3Sm8bvHS8DBmxoiMMi4Fev4mJU6ZLwGSTg6jDna",
+        "lamports": 385621826815,
+        "owner": "11111111111111111111111111111111"
+      }
+    ],
+    "bufferRent": 2367921075,
+    "chunkBytes": 956,
+    "writes": 962,
+    "tail": 700,
+    "proposedSquadsIndex": 3,
+    "transactionPDA": "FnRjGBXNq1ShUNncMhwBpbxFiiB6DCwNLFp1uiTviBhJ",
+    "proposalPDA": "96n9BLQdb3cMtEvAfzepk3FzZcQJLz1CVUrfC6XfSZz6",
+    "maxOriginals": 975,
+    "maxSignatures": 982,
+    "feeCapLamports": 4910000,
+    "squadsRentCapLamports": 10000000,
+    "peakOperationalLamports": 2382831075
+  }
+}

@@ -1,5 +1,7 @@
 # PIV1 program and accounting library
 
+The local strict V2 Testnet prototype uses `PIV1RS01` to withdraw from the official Jito reserve for positive distribution shortfalls below 1.5 SOL. The previous DEX selector is retired on this branch. Existing open rounds keep their recorded payouts. [Prototype, build flags and measured local resources](../../docs/PIV1_DIRECT_RESERVE_LOCAL.md)
+
 **Delayed-withdrawal correction on Testnet — 2026-11-19.** The candidate preserves
 the existing instruction and account layouts. When an active source differs from
 the pool's preferred validator, the candidate authenticates the preferred
