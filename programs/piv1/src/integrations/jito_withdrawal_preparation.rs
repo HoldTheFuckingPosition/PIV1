@@ -6,7 +6,7 @@ use anchor_lang::{prelude::{AccountInfo, Clock, Pubkey, Rent}, AnchorDeserialize
 use solana_stake_interface::{state::{StakeStateV2, Lockup}, stake_flags::StakeFlags};
 use crate::{accounts::{STAKE_PROGRAM_ID, rent_floor}, errors::{Piv1Error, Piv1Result},
     integrations::{jito_identity::{AuthenticatedJitoIdentity, RawFee},
-        jupiter::{exact_book_debit, largest_input_within_book_budget}}, state::WithdrawalLeg};
+        liquidity::{exact_book_debit, largest_input_within_book_budget}}, state::WithdrawalLeg};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct WithdrawalProof {

@@ -364,7 +364,7 @@ fn malformed_envelopes_and_invalid_state_reject_before_encoding_or_persistence()
         for kind in 0..3 {
             let mut f = Fixture::new(0); let request = f.request(100);
             let offset = match kind { 0 => 0, 1 => 8, _ => if index == CONFIG { 756 } else { 51 } };
-            f.claim.accounts[index].data[offset] = 2;
+            f.claim.accounts[index].data[offset] = if kind == 1 { u8::MAX } else { 2 };
             f.reject_before(request, match kind { 0 => Piv1Error::InvalidAccountDiscriminator,
                 1 => Piv1Error::InvalidVersion, _ => Piv1Error::InvalidAccountData });
         }

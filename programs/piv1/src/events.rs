@@ -148,6 +148,16 @@ pub struct DistributionPrepared {
     pub kif_eligibility_bitmap: u8,
 }
 
+#[anchor_lang::event]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DirectReservePrepared {
+    pub config: Pubkey,
+    pub spent_units: u64,
+    pub fee_units: u64,
+    pub book_debit_lamports: u64,
+    pub escrow_credit_lamports: u64,
+}
+
 /// Actual isolated swap receipt, emitted after both state commits. Require
 /// successful transaction finality; logs alone never establish economic effects.
 #[anchor_lang::event]

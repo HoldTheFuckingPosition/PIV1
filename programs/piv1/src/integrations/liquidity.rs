@@ -1,4 +1,4 @@
-//! D107/D108 deterministic accounting for the restricted Jupiter preparation.
+//! Liquidity routing, historical book debits and frozen V2 receipt compatibility.
 //!
 //! Values must come from authenticated PIV/Jito accounts and measured CPI
 //! effects. This module is not an oracle, route authenticator or instruction.
@@ -12,7 +12,7 @@ pub const MIN_RETAINED_BOOK_VALUE_BPS: u64 = 9_500;
 const BPS: u128 = 10_000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum LiquidityRoute { Liquid, Jupiter, DelayedWithdrawal }
+pub enum LiquidityRoute { Liquid, DirectReserve, DelayedWithdrawal }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LiquidityPlan {
@@ -32,7 +32,7 @@ pub fn liquidity_plan(outgoing: u64, eligible_pending: u64, eligible_carry: u64)
         pending_used_lamports: pending, carry_used_lamports: carry,
         shortfall_lamports: shortfall,
         route: if shortfall == 0 { LiquidityRoute::Liquid }
-            else if shortfall < DELAYED_SHORTFALL_THRESHOLD_LAMPORTS { LiquidityRoute::Jupiter }
+            else if shortfall < DELAYED_SHORTFALL_THRESHOLD_LAMPORTS { LiquidityRoute::DirectReserve }
             else { LiquidityRoute::DelayedWithdrawal },
     }
 }

@@ -1,79 +1,143 @@
 'use strict';
-// Source-bound unsigned instruction helpers only. Reuse the pinned SDK and
-// existing role derivation; no wallet, API quote, network, signing or sending.
-const assert=require('node:assert/strict');
-const fs=require('node:fs');
-const path=require('node:path');
-const {createHash}=require('node:crypto');
-const distribution=require('./distribution-plan.cjs');
-const intake=require('./intake-plan.cjs');
-const state=require('./state-inspect.cjs');
-const {PublicKey,TransactionInstruction}=require(require('../../validation/genesis-transport/transport.cjs').SDK);
-const PROGRAM='GAjHRaC3XM98SoRoFy5B8P2ypTS1ndf1UPhXmjWgtPux';
-const JUPITER='JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4';
-const MANIFEST='MNFSTqtC93rEfYHB6hF82sKdZpUDFWkViLByLd1k1Ms';
-const WSOL='So11111111111111111111111111111111111111112';
-const SOURCE_PINS=Object.freeze({
-  "programs/piv1/src/swap_preparation_execution.rs": "695d0241a1ff4f028ce345fa9b82311cf7ce1c6d60cc36dee46c027615ef4468",
-  "programs/piv1/src/integrations/jupiter.rs": "f91626d9d5e0c9b02728172cf410658d56b88c5a1424aa5c1e197c7dbc1f3abd",
-  "programs/piv1/src/integrations/jupiter_route.rs": "4dedd2a239cbf358691cfd18e136b0cdd47f1e3a38f1e1dbf61ba9cd84baa0f5",
-  "programs/piv1/src/instruction_boundary.rs": "7ea700c36ef0fa587a734b66b093767eab28a6a5e24fcf004c26f98965240028",
-  "programs/piv1/src/events.rs": "eddf2a8ac08872a6c46718d830eb46a9bf192c12c14a56018cabc03a27088911",
-  "programs/piv1/src/state/distribution.rs": "2a2cd3fcbef03cfe1c29978f10317979a76b464a42b4e659a0a44b11cece4146",
-  "programs/piv1/src/state/transitions.rs": "f62f87917b62d29c65ed5c16ee72cda487dc75b8799a21773d5b89fd9e220334",
-  "programs/piv1/src/state/reconciliation.rs": "3a7378dcad50decd46606c5610cf0c00d971936ca89916f896d03df53e25bdc3",
+
+// Unsigned Testnet instructions, including the recorded V1-to-V2 round migration.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {createHash} = require('node:crypto');
+const distribution = require('./distribution-plan.cjs');
+const initializer = require('./initializer-plan.cjs');
+const intake = require('./intake-plan.cjs');
+const state = require('./state-inspect.cjs');
+const {budgets} = require('../../validation/rent-v2-client/intake-plan-v2.cjs');
+const {PublicKey, TransactionInstruction, SYSVAR_STAKE_HISTORY_PUBKEY} =
+  require(require('../../validation/genesis-transport/transport.cjs').SDK);
+
+const PROGRAM = 'FxJAXiBCyA6HQhA9T5yhihGJsY4WRAW5XPdsMdhhrDR';
+const HISTORICAL_MIGRATION_PROGRAM = 'GAjHRaC3XM98SoRoFy5B8P2ypTS1ndf1UPhXmjWgtPux';
+const SOURCE_PINS = Object.freeze({
+  "programs/piv1/Cargo.toml": "bc4a38188a78f93b1ff49de71bdbd13965e0e7a8da323838f38f7e1c5eadf8ba",
+  "programs/piv1/src/lib.rs": "dc3a7d52eb2d24274db707660c7e7d0b221a750d009e35db180bab4aedf1310f",
+  "programs/piv1/src/distribution_preparation_execution.rs": "698e299d402dae401735b92572283d427d2ac83f9c0d6897f4c8e0a4722fdace",
+  "programs/piv1/src/integrations/mod.rs": "ab9dc9dc36c717b9dd9769b736e9c8eccd7f9d96d52a83926fa09b17e23effa8",
+  "programs/piv1/src/integrations/reserve_withdrawal.rs": "15bfb85de68142b715f99f1ac5dfc5795de17fbe12dc7756d589ce201a5da2b7",
+  "programs/piv1/src/integrations/liquidity.rs": "93257be81c8cbaa998b6f4da9e75d39db92a5563d6ea0272b77270e05a032a7f",
+  "programs/piv1/src/integrations/jito_identity.rs": "0dba585d0454af35ce9c087cfaa260b384e9d3f3396413282641d9ca087354d3",
+  "programs/piv1/src/integrations/jito_withdrawal_preparation.rs": "7ec68cddba544a141bf53ea675c0b2ae6ca73a81813397bc108c66d51abe106f",
+  "programs/piv1/src/round_migration.rs": "bef9e14d87ff0aa4588f38b624a52ad19689123b581076a2dcfab4020e231ac1",
+  "programs/piv1/src/instruction_boundary.rs": "34555036188b4a46ba6bd7939e8f1132c5202a780f4484a829a0a8cb84049773",
+  "programs/piv1/src/errors.rs": "ecc2c96e03bfd3b3dfe50fbceb92a76c1a2309d4a8f02fc280ee34dd1ceccbf4",
+  "programs/piv1/src/instruction_errors.rs": "cd157310818d4f954da8c27c6ec6387e649410f8e15615686f6ca31f88c16259",
+  "programs/piv1/src/events.rs": "278691ceeb35542ebb021d9cc004e4ce64741be24fa8ddc34dbfc3d10b7d50fa",
+  "programs/piv1/src/state/distribution.rs": "1ffa35692d621e7eb0b50fed4a35344e39fdfa94604e4deecfd5e76b5e25db84",
+  "programs/piv1/src/state/transitions.rs": "36af5118f03dc12b4e4e43263d73915eae4d7bb3865a366d9172bca324b2dd07",
+  "programs/piv1/src/state/reconciliation.rs": "491134743839a761fc0a71b52a8c97c74d9a6623e94c6c837179208c502bc7f8",
   "programs/piv1/src/state_persistence.rs": "ea5a03c7ae154ee0a6c580b6fc7ac84cfccad34bfe3bee83a1b350ebce3f8cc1",
-  "programs/piv1/src/accounts.rs": "567ffd3f3d0c58ce031aa45a555007358bfdb3a8d419a6a84cfc069376513416",
-  "programs/piv1/src/pending_accounts.rs": "937385b05e278c8be731e03f6cc9d20ca0b06b44d1200f188f1d78ec08d0bbf8",
-  "clients/cli/state-inspect.cjs": "09f803c327bc3954597482b83c068928c186e93df20d47cb4eeaae343ebfc1a8",
+  "programs/piv1/src/accounts.rs": "4000edd9b1b5d39953fec73b2505c7324dfe7915574f0e7a47429f1a80c6ef76",
+  "programs/piv1/src/pending_accounts.rs": "667509fad85073429037e37562da88ec43910706ec8dbc34fb9a97fe82e6bf39",
+  "programs/piv1/src/withdrawal_leg_execution.rs": "55335dd7bcd25b93409c3d3198d115aa4f6ffaa02eedea0f906a2fefd2a91f7c",
+  "clients/cli/state-inspect.cjs": "b0e0f16845e13854078449cfaaef47aff97a8228f57b3c2724c453e93189e875",
   "clients/cli/distribution-plan.cjs": "cc6994f8dac0e5eadd2c299a3b7ef8b6a02256b627aad37a0bcd83b7ee6fc9c6",
   "clients/cli/intake-plan.cjs": "ae4bb850ca4a9c8432830a6d0e60f5398fb895f3b137ff428120dec6568b253c",
-  "clients/cli/initializer-plan.cjs": "92c13a4205f4557c74f55b03ee2dfea458592938228a7a959f5a2baf35bbeb83"
+  "clients/cli/initializer-plan.cjs": "92c13a4205f4557c74f55b03ee2dfea458592938228a7a959f5a2baf35bbeb83",
+  "validation/rent-v2-client/intake-plan-v2.cjs": "fa44c565467db8495795ca16cbe172312db3aafcd31263c4db15f0d1a3a68cc5"
 });
-const key=value=>{assert.equal(typeof value,'string');const k=new PublicKey(value);assert.equal(k.toBase58(),value);return k;};
-const derive=(program,seeds)=>PublicKey.findProgramAddressSync(seeds,key(program))[0].toBase58();
-const u64=value=>{assert.equal(typeof value,'string');assert.match(value,/^(0|[1-9][0-9]*)$/);const n=BigInt(value);assert(n<=(1n<<64n)-1n);const b=Buffer.alloc(8);b.writeBigUInt64LE(n);return b;};
-function base(input){
-  assert.equal(input.cluster,'testnet');assert.equal(input.programId,PROGRAM);
-  const m=structuredClone(distribution.TEMPLATE);
-  Object.assign(m,{cluster:input.cluster,programId:input.programId,action:'prepare-liquid',protocol:input.protocol,currentGuardians:input.currentGuardians});
-  const validated=distribution.validateManifest(m);
-  assert(input.protocol&&Object.values(input.protocol).every(v=>v!==null&&v!==undefined));
-  assert(input.currentGuardians&&input.currentGuardians.registryRevision!==null&&input.currentGuardians.guardianKeys.length===6);
-  assert(input.currentGuardians.guardianKeys.every(v=>v!==null&&v!==undefined));
-  return distribution.nativeRoles(validated.manifest,validated.derived);
+const PREPARATION_FIELDS = ['cluster', 'currentGuardians', 'programId', 'protocol'];
+const TRANSPORT_FIELDS = ['feePayer', 'resources', 'transport'];
+
+function fields(input, expected) {
+  assert.deepEqual(Object.keys(input).sort(), [...expected].sort(), 'unexpected or missing fields');
 }
-function prepareInstruction(input){
-  assert.deepEqual(Object.keys(input).sort(),['cluster','currentGuardians','market','programId','protocol','sequence'].sort());
-  const roles=base(input),program=input.programId,seq=u64(input.sequence),market=key(input.market);
-  for(const i of [4,7])roles[i].writable=true;
-  const suffix=[
-    ['swap_authority',derive(program,[Buffer.from('swap-authority'),seq]),true],
-    ['swap_input',derive(program,[Buffer.from('swap-jito'),seq]),true],
-    ['swap_output',derive(program,[Buffer.from('swap-wsol'),seq]),true],
-    ['wsol_mint',WSOL,false],['jupiter_program',JUPITER,false],
-    ['jupiter_event_authority',derive(JUPITER,[Buffer.from('__event_authority')]),false],
-    ['manifest_program',MANIFEST,false],['manifest_market',market.toBase58(),true],
-    ['manifest_base_vault',derive(MANIFEST,[Buffer.from('vault'),market.toBuffer(),key(distribution.IDS.mint).toBuffer()]),true],
-    ['manifest_quote_vault',derive(MANIFEST,[Buffer.from('vault'),market.toBuffer(),key(WSOL).toBuffer()]),true],
-    ['manifest_quote_global',derive(MANIFEST,[Buffer.from('global'),key(WSOL).toBuffer()]),true],
-    ['manifest_quote_global_vault',derive(MANIFEST,[Buffer.from('global-vault'),key(WSOL).toBuffer()]),true],
-  ];
-  roles.push(...suffix.map(([role,address,writable])=>({role,address,writable,signer:false})));
-  assert.equal(new Set(roles.map(r=>r.address)).size,roles.length,'account alias');
-  return {instruction:new TransactionInstruction({programId:key(program),keys:roles.map(r=>({pubkey:key(r.address),isWritable:r.writable,isSigner:false})),data:Buffer.from('PIV1JS01\x01','binary')}),roles,
-    expectedReceiptEvents:['DistributionSwapPrepared','DistributionPrepared'],status:'UNSIGNED_INSTRUCTION_ONLY'};
+
+function validated(input) {
+  assert.equal(input.cluster, 'testnet');
+  assert.equal(input.programId, PROGRAM);
+  const manifest = structuredClone(distribution.TEMPLATE);
+  Object.assign(manifest, input, {action: 'prepare-liquid'});
+  const result = distribution.validateManifest(manifest);
+  const incomplete = result.missing.filter(name => !TRANSPORT_FIELDS.includes(name.split('.')[0]));
+  assert.deepEqual(incomplete, [], 'complete protocol and guardian declarations required');
+  return result;
 }
-function migrationInstruction(input){
-  assert.deepEqual(Object.keys(input).sort(),['cluster','programId']);assert.equal(input.cluster,'testnet');assert.equal(input.programId,PROGRAM);
-  const d=intake.derived(PROGRAM),names=['config','active_distribution','pending_sol','principal_sol','operational_sol','distribution_escrow','kif_sol','principal_token','pending_token'];
-  const keys=names.map((name,i)=>({pubkey:key(d[name]),isSigner:false,isWritable:i===1||i===4}));
-  keys.push({pubkey:key(distribution.IDS.system),isSigner:false,isWritable:false});
-  return new TransactionInstruction({programId:key(PROGRAM),keys,data:Buffer.from('PIV1MR02\x01','binary')});
+
+function buildPreparation({manifest, derived}) {
+  const roles = distribution.nativeRoles(manifest, derived);
+  const ids = distribution.IDS;
+  const [withdrawAuthority] = PublicKey.findProgramAddressSync(
+    [new PublicKey(ids.pool).toBuffer(), Buffer.from('withdraw')], new PublicKey(ids.poolProgram));
+  const writable = new Set(['principal_token', 'mint', 'pool', 'reserve', 'manager_fee']);
+  for (const role of roles) {
+    if (writable.has(role.role)) role.writable = true;
+  }
+  for (const [role, address] of [
+    ['withdraw_authority', withdrawAuthority.toBase58()],
+    ['stake_history', SYSVAR_STAKE_HISTORY_PUBKEY.toBase58()],
+    ['stake_program', ids.stake],
+  ]) {
+    roles.push({role, address, signer: false, writable: false});
+  }
+  assert.equal(new Set(roles.map(role => role.address)).size, roles.length, 'account alias');
+  assert(!roles.some(role => role.address === manifest.feePayer), 'fee payer aliases instruction account');
+  const instruction = new TransactionInstruction({
+    programId: new PublicKey(PROGRAM),
+    keys: roles.map(role => ({pubkey: new PublicKey(role.address), isWritable: role.writable, isSigner: false})),
+    data: Buffer.concat([Buffer.from('PIV1RS01'), Buffer.from([1])]),
+  });
+  return {instruction, roles, status: 'UNSIGNED_INSTRUCTION_ONLY'};
 }
-function verifySources(){
-  assert(Object.keys(SOURCE_PINS).length>0,'unbound source');
-  for(const [name,expected]of Object.entries(SOURCE_PINS))assert.equal(createHash('sha256').update(fs.readFileSync(path.resolve(__dirname,'../..',name))).digest('hex'),expected,`source binding: ${name}`);
+
+function prepareInstruction(input) {
+  fields(input, PREPARATION_FIELDS);
+  return buildPreparation(validated(input));
+}
+
+function planPreparation(input) {
+  fields(input, [...PREPARATION_FIELDS, ...TRANSPORT_FIELDS]);
+  const checked = validated(input);
+  assert.deepEqual(checked.missing, [], 'complete transport and resource declarations required');
+  const {instruction, roles} = buildPreparation(checked);
+  const {manifest} = checked;
+  const packet = initializer.packet({m: manifest}, 'prepare-direct-reserve', [...budgets(manifest.resources), instruction]);
+  assert.deepEqual(packet.requiredSigners, [manifest.feePayer]);
+  return {status: 'OFFLINE_PLAN_ONLY', programId: PROGRAM, roles, requestedResources: manifest.resources, packet};
+}
+
+function migrationInstruction(input) {
+  fields(input, ['cluster', 'programId']);
+  assert.equal(input.cluster, 'testnet');
+  assert.equal(input.programId, HISTORICAL_MIGRATION_PROGRAM);
+  const d = intake.derived(input.programId);
+  const names = ['config', 'active_distribution', 'pending_sol', 'principal_sol', 'operational_sol',
+    'distribution_escrow', 'kif_sol', 'principal_token', 'pending_token'];
+  const keys = names.map((name, i) => ({pubkey: new PublicKey(d[name]), isSigner: false, isWritable: i === 1 || i === 4}));
+  keys.push({pubkey: new PublicKey(distribution.IDS.system), isSigner: false, isWritable: false});
+  return new TransactionInstruction({programId: new PublicKey(input.programId), keys, data: Buffer.from('PIV1MR02\x01', 'binary')});
+}
+
+function verifySources() {
+  assert(Object.keys(SOURCE_PINS).length > 0, 'unbound source');
+  for (const [file, expected] of Object.entries(SOURCE_PINS)) {
+    const bytes = fs.readFileSync(path.resolve(__dirname, '../..', file));
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), expected, `source binding: ${file}`);
+  }
   return SOURCE_PINS;
 }
-module.exports={PROGRAM,JUPITER,MANIFEST,WSOL,SOURCE_PINS,prepareInstruction,migrationInstruction,decodeDistribution:state.decodeDistribution,verifySources};
+
+module.exports = {PROGRAM, HISTORICAL_MIGRATION_PROGRAM, SOURCE_PINS, prepareInstruction, planPreparation,
+  migrationInstruction, decodeDistribution: state.decodeDistribution, verifySources};
+
+if (require.main === module) {
+  try {
+    const args = process.argv.slice(2);
+    assert(args.length === 2 && args[0] === '--manifest', 'expected --manifest <public JSON file>');
+    const stat = fs.statSync(args[1]);
+    assert(stat.isFile() && stat.size <= 65536, 'expected bounded manifest file');
+    const bytes = fs.readFileSync(args[1]);
+    assert(bytes.length <= 65536);
+    verifySources();
+    process.stdout.write(JSON.stringify(planPreparation(initializer.parseManifest(bytes.toString('utf8'))), null, 2) + '\n');
+  } catch (error) {
+    process.stderr.write(error.message + '\n');
+    process.exitCode = 1;
+  }
+}

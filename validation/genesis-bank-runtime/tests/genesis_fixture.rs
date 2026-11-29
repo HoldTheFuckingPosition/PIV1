@@ -8,7 +8,10 @@ use {
     solana_sdk_ids::{bpf_loader_upgradeable, system_program, sysvar},
 };
 
+#[cfg(not(feature = "strict-reserve-fixture"))]
 pub const PROGRAM: Pubkey = Pubkey::new_from_array([217; 32]);
+#[cfg(feature = "strict-reserve-fixture")]
+pub const PROGRAM: Pubkey = Pubkey::from_str_const("FxJAXiBCyA6HQhA9T5yhihGJsY4WRAW5XPdsMdhhrDR");
 pub const SQUADS: Pubkey = Pubkey::from_str_const("SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf");
 pub const TOKEN: Pubkey = Pubkey::from_str_const("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
 pub const JITO_PROGRAM: Pubkey = Pubkey::from_str_const("SPoo1Ku8WFXoNDMHPsrGSTSG1Y47rzgn41SLUNakuHy");
@@ -18,7 +21,14 @@ pub const STAKE: Pubkey = Pubkey::from_str_const("Stake1111111111111111111111111
 pub const SIZES: [usize; 16] = [1014, 891, 210, 84, 84, 84, 84, 84, 84, 0, 0, 0, 0, 0, 165, 165];
 pub const OUTER_DATA: [u8; 8] = [194, 8, 161, 87, 153, 164, 25, 171];
 
+#[cfg(not(feature = "strict-reserve-fixture"))]
 pub fn key(byte: u8) -> Pubkey { Pubkey::new_from_array([byte; 32]) }
+#[cfg(feature = "strict-reserve-fixture")]
+pub fn key(byte: u8) -> Pubkey { match byte {
+201 => Pubkey::from_str_const("G5N6K3qW86GSkNEpywcbJk42LjEZoshzECFg1LNVjSLa"),
+202 => Pubkey::from_str_const("CzKqc9cs4XpyG6y4peQgk3vBjPyqhktmfqaMuMBCXCqm"),
+203 => Pubkey::from_str_const("8yoigZfzZ1nNaadumY9uPVD118225UYHTDpmjpr2nrSa"),
+_ => Pubkey::new_from_array([byte;32]), } }
 pub fn floor(slot: usize) -> u64 { (128 + SIZES[slot] as u64) * 6_960 }
 pub fn authority() -> Pubkey { Pubkey::find_program_address(&[b"authority"], &PROGRAM).0 }
 pub fn program_data(program: Pubkey) -> Pubkey {

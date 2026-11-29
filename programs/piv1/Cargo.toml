@@ -18,6 +18,8 @@ default = []
 testnet-initial-principal-rounding = []
 # D111 recovery is a provisional Testnet-only policy, never enabled by default.
 testnet-bounded-recovery = []
+# Local cost-policy hypothesis for direct reserve withdrawal.
+testnet-direct-reserve-prototype = []
 cpi = ["no-entrypoint"]
 no-entrypoint = []
 no-idl = []

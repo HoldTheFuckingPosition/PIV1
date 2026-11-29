@@ -157,6 +157,8 @@ pub enum Piv1Error {
     InvalidSwapInput,
     /// Actual swap-only native output is below the immutable D108 floor.
     SwapMinimumNotMet,
+    ReserveLiquidityUnavailable,
+    ReserveCostExceeded,
 }
 
 impl fmt::Display for Piv1Error {
@@ -245,6 +247,8 @@ impl fmt::Display for Piv1Error {
             Self::ArithmeticOverflow => "checked arithmetic failure",
             Self::RecoveryRequired => "governed recovery required",
             Self::InvalidSwapInput => "invalid bounded swap input",
+            Self::ReserveLiquidityUnavailable => "insufficient spendable Jito reserve",
+            Self::ReserveCostExceeded => "direct withdrawal exceeds the prototype cost limit",
             Self::SwapMinimumNotMet => "swap output below 95 percent of exact book debit",
         })
     }

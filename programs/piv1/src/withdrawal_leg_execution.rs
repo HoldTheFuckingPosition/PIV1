@@ -132,7 +132,7 @@ fn verify(a:&[AccountInfo<'_>],records:&[Record],list_commitment_len:usize,obser
     }
     Ok(())
 }
-fn patched(a:&AccountInfo<'_>,offset:usize,bytes:&[u8])->Result<[u8;32],ProgramError>{
+pub(crate) fn patched(a:&AccountInfo<'_>,offset:usize,bytes:&[u8])->Result<[u8;32],ProgramError>{
     let data=a.try_borrow_data().map_err(|_|error(Piv1Error::AccountBorrowFailed))?;
     patched_bytes(&data,offset,bytes)
 }

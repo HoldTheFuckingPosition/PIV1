@@ -1,5 +1,7 @@
 //! Real production ELF and real Token/pool/Stake execution through local Bank.
 //! Unsigned entry, synthetic external genesis/governance; no live deployment.
+#[cfg(feature = "strict-reserve-fixture")]
+mod direct_reserve;
 mod lifecycle_fixture;
 use lifecycle_fixture::*;
 use serde_json::{json,Value};
@@ -61,6 +63,7 @@ fn hybrid_piv_events(logs:&[String])->Vec<String>{
 }
 
 #[test]
+#[ignore = "Historical JS01 qualification requires the pre-reserve ELF and archived market fixture"]
 fn hybrid_authentic_jupiter_manifest_local_lifecycle(){
     use solana_sdk_ids::address_lookup_table;
     use solana_message::AddressLookupTableAccount;

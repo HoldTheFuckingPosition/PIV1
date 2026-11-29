@@ -1,36 +1,70 @@
 'use strict';
-const test=require('node:test'),assert=require('node:assert/strict');
-const h=require('./hybrid-instructions.cjs');
-const {PublicKey}=require('./initializer-plan.cjs');
-const address=n=>new PublicKey(Buffer.alloc(32,n)).toBase58(); // public test bytes, no keys
-const fixture=()=>({cluster:'testnet',programId:h.PROGRAM,sequence:'0',market:address(239),
-  protocol:{validatorList:address(231),reserve:address(232),managerFee:address(233),referrer:address(234)},
-  currentGuardians:{registryRevision:'0',guardianKeys:[101,102,103,104,105,106].map(address)}});
-test('source-bound helper builds only the exact unsigned same-Program instruction',()=>{
-  h.verifySources();const result=h.prepareInstruction(fixture());
-  assert.equal(result.instruction.programId.toBase58(),h.PROGRAM);assert.equal(result.instruction.data.toString('hex'),'504956314a53303101');
-  assert.equal(result.roles.length,39);assert(result.instruction.keys.every(k=>!k.isSigner));
-  assert.deepEqual(result.instruction.keys.map((k,i)=>k.isWritable?i:null).filter(i=>i!==null),[0,1,2,3,4,5,7,27,28,29,34,35,36,37,38]);
-  assert.deepEqual(result.roles.slice(27).map(r=>r.role),['swap_authority','swap_input','swap_output','wsol_mint','jupiter_program','jupiter_event_authority','manifest_program','manifest_market','manifest_base_vault','manifest_quote_vault','manifest_quote_global','manifest_quote_global_vault']);
-  assert.equal(result.roles[31].address,h.JUPITER);assert.equal(result.roles[33].address,h.MANIFEST);
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const h = require('./hybrid-instructions.cjs');
+const {PublicKey, IDS} = require('./initializer-plan.cjs');
+const address = n => new PublicKey(Buffer.alloc(32, n)).toBase58();
+const fixture = () => ({cluster: 'testnet', programId: h.PROGRAM,
+  protocol: {validatorList: address(231), reserve: address(232), managerFee: address(233), referrer: address(234)},
+  currentGuardians: {registryRevision: '0', guardianKeys: [101, 102, 103, 104, 105, 106].map(address)}});
+
+test('direct preparation reproduces the nine-byte wire and the native writable/signing boundary', () => {
+  h.verifySources();
+  for (const sharedFee of [true, false]) {
+    const input = fixture();
+    if (sharedFee) input.protocol.referrer = input.protocol.managerFee;
+    const {instruction, roles} = h.prepareInstruction(input);
+    const base = sharedFee ? 18 : 19;
+    assert.equal(instruction.programId.toBase58(), 'FxJAXiBCyA6HQhA9T5yhihGJsY4WRAW5XPdsMdhhrDR');
+    assert.equal(instruction.data.toString('hex'), '504956315253303101');
+    assert.equal(roles.length, base + 11);
+    assert.deepEqual(instruction.keys.flatMap((k, i) => k.isWritable ? [i] : []), [0, 1, 2, 3, 5, 7, 10, 14, 16, 17]);
+    assert(instruction.keys.every(k => !k.isSigner));
+    assert.equal(roles[5].role, 'distribution_escrow');
+    assert.equal(roles[16].address, input.protocol.reserve);
+    assert.equal(roles[17].address, input.protocol.managerFee);
+    assert.equal(roles[base + 7].role, 'clock');
+    assert.deepEqual(roles.slice(-3).map(r => [r.role, r.address]), [
+      ['withdraw_authority', PublicKey.findProgramAddressSync([new PublicKey(IDS.pool).toBuffer(),
+        Buffer.from('withdraw')], new PublicKey(IDS.poolProgram))[0].toBase58()],
+      ['stake_history', 'SysvarStakeHistory1111111111111111111111111'], ['stake_program', IDS.stake],
+    ]);
+  }
 });
-test('shared fee receiver and sequence changes preserve canonical isolation',()=>{
-  const m=fixture();m.protocol.referrer=m.protocol.managerFee;const a=h.prepareInstruction(m);assert.equal(a.roles.length,38);
-  const old=a.roles.slice(26,29).map(r=>r.address);m.sequence='1';const next=h.prepareInstruction(m).roles.slice(26,29).map(r=>r.address);
-  assert(next.every((key,i)=>key!==old[i]));assert.equal(new Set([...old,...next]).size,6);
+
+test('economic overrides, old DEX inputs, aliases, incomplete state and unrelated targets refuse', () => {
+  for (const extra of [{slippageBps: 1}, {minimumOutput: '0'}, {amount: '1'}, {destination: address(231)},
+    {sequence: '0'}, {market: address(239)}, {cluster: 'mainnet-beta'}, {programId: h.HISTORICAL_MIGRATION_PROGRAM}]) {
+    assert.throws(() => h.prepareInstruction({...fixture(), ...extra}));
+  }
+  const aliased = fixture();
+  aliased.protocol.reserve = 'SysvarStakeHistory1111111111111111111111111';
+  assert.throws(() => h.prepareInstruction(aliased), /alias/);
+  const incomplete = fixture();
+  incomplete.protocol.reserve = null;
+  assert.throws(() => h.prepareInstruction(incomplete), /complete/);
 });
-test('economic overrides, arbitrary routing bytes, cluster and identity changes reject',()=>{
-  for(const extra of [{slippageBps:1000},{minimumOutput:'0'},{quotedOutput:'100'},{routeInstructions:[]},{amount:'1'}])assert.throws(()=>h.prepareInstruction({...fixture(),...extra}));
-  assert.throws(()=>h.prepareInstruction({...fixture(),cluster:'mainnet-beta'}));
-  assert.throws(()=>h.prepareInstruction({...fixture(),programId:address(217)}));
-  for(const sequence of ['-1','01','18446744073709551616'])assert.throws(()=>h.prepareInstruction({...fixture(),sequence}));
-  const aliased=fixture();aliased.market=h.JUPITER;assert.throws(()=>h.prepareInstruction(aliased));
+
+test('unsigned packet binds budget, fees signer and exact instruction, within the packet limit', () => {
+  const input = {...fixture(), feePayer: address(1),
+    resources: {computeUnits: 1400000, heapBytes: 262144, loadedAccountBytes: 8388608},
+    transport: {recentBlockhash: address(204), referenceSlot: '1', lastValidBlockHeight: '3'}};
+  const {packet} = h.planPreparation(input);
+  assert.deepEqual(packet.requiredSigners, [input.feePayer]);
+  assert.equal(packet.signatureCount, 1);
+  assert.equal(packet.requestedInstructions.length, 4);
+  assert.deepEqual(packet.requestedInstructions.slice(0, 3).map(ix => ix.dataHex), ['02c05c1500', '0100000400', '0400008000']);
+  assert.equal(packet.requestedInstructions[3].dataHex, '504956315253303101');
+  assert(Buffer.from(packet.wireBase64, 'base64').length <= 1232);
+  assert.throws(() => h.planPreparation({...input, resources: {...input.resources, computeUnits: 1400001}}));
+  assert.throws(() => h.planPreparation({...input, feePayer: input.protocol.reserve}));
 });
+
 test('migration has only exact current fixed roles and no signer or economics',()=>{
-  const ix=h.migrationInstruction({cluster:'testnet',programId:h.PROGRAM});assert.equal(ix.data.toString('hex'),'504956314d52303201');
+  const ix=h.migrationInstruction({cluster:'testnet',programId:h.HISTORICAL_MIGRATION_PROGRAM});assert.equal(ix.data.toString('hex'),'504956314d52303201');
   assert.equal(ix.keys.length,10);assert(ix.keys.every(k=>!k.isSigner));
   assert.deepEqual(ix.keys.map((k,i)=>k.isWritable?i:null).filter(i=>i!==null),[1,4]);
-  assert.throws(()=>h.migrationInstruction({cluster:'testnet',programId:h.PROGRAM,amount:'1'}));
+  assert.throws(()=>h.migrationInstruction({cluster:'testnet',programId:h.HISTORICAL_MIGRATION_PROGRAM,amount:'1'}));
 });
 test('V1 and V2 decoders keep exact allocations and factual distinct swap receipt',()=>{
   const header=Buffer.from([104,51,125,187,226,55,209,99]);

@@ -74,6 +74,10 @@ fn exact_complete_state_oracle_covers_fee_roles_prefunds_rents_and_burn_lag(){
     for (i,a) in f.custody.accounts.iter_mut().enumerate(){if i==f.base||i==f.base+1||i==f.base+3||i>=f.base+4||i==AUTHORITY{continue;}
         let difference=f.custody.rent.minimum_balance(a.data.len())-old.minimum_balance(a.data.len());a.lamports+=difference;
     }
+    // This repriced fixture includes completed technical top-ups for all five
+    // permanent SOL vaults. The rent increase must not become economic SOL.
+    let new_basis = f.custody.rent.minimum_balance(0);
+    f.custody.edit_config(|config| config.record_initial_storage_reserve(new_basis));
     let source=f.custody.accounts[f.base+2].lamports;f.custody.accounts[LIST].data[9..17].copy_from_slice(&source.to_le_bytes());
     f.custody.accounts[OPERATIONAL_SOL].lamports+=10_000;
     let expected_rent=f.custody.rent.minimum_balance(200);assert_ne!(expected_rent,2_282_880);success(&mut f);

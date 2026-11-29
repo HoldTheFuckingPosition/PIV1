@@ -31,8 +31,8 @@ use crate::{
 /// confused with an invalid zero-target delayed-withdrawal round.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum DistributionFunding {
-    /// Authenticated atomic swap receipt; no stake withdrawal or token burn.
-    Swap { receipt: crate::integrations::jupiter::SwapReceipt },
+    /// Authenticated instant reserve receipt in the existing four-u64 round field.
+    DirectReserve { receipt: crate::integrations::liquidity::SwapReceipt },
     /// Pending native SOL fully covers the fixed outgoing gross obligation.
     Liquid {
         escrow_available_lamports: u64,
@@ -367,15 +367,17 @@ pub fn open_distribution(
         stored_round_minimum,
         escrow_available,
     ) = match input.funding {
-        DistributionFunding::Swap { receipt } => {
-            use crate::integrations::jupiter::{liquidity_plan, validate_receipt, LiquidityRoute};
+        DistributionFunding::DirectReserve { receipt } => {
+            use crate::integrations::liquidity::{liquidity_plan, LiquidityRoute};
             let plan = liquidity_plan(outgoing, required_pending_sol, config.next_cycle_yield_lamports);
-            if round.version < ActiveDistribution::SWAP_VERSION || plan.route != LiquidityRoute::Jupiter {
+            if round.version < ActiveDistribution::SWAP_VERSION || plan.route != LiquidityRoute::DirectReserve {
                 return Err(Piv1Error::InvalidSwapInput);
             }
-            let verified = validate_receipt(input.historical_jitosol_units, receipt.spent_units,
+            let verified = crate::integrations::reserve_withdrawal::quote(input.historical_jitosol_units,
                 input.snapshot_pool_total_lamports, input.snapshot_pool_token_supply,
-                plan.shortfall_lamports, receipt.actual_native_output_lamports)?;
+                plan.shortfall_lamports, crate::integrations::jito_identity::RawFee {
+                    numerator: input.snapshot_withdrawal_fee_numerator, denominator: input.snapshot_withdrawal_fee_denominator,
+                })?.receipt;
             if verified != receipt || input.snapshot_conversion_dust_lamports !=
                 plan.shortfall_lamports - receipt.official_book_debit_lamports {
                 return Err(Piv1Error::CumulativeReconciliationMismatch);
@@ -448,7 +450,7 @@ pub fn open_distribution(
     let mut next_round = ActiveDistribution::new_idle(round.bump);
     next_round.version = round.version;
     next_round.last_completed_recovery = round.last_completed_recovery;
-    if let DistributionFunding::Swap { receipt } = input.funding { next_round.swap = Some(receipt); }
+    if let DistributionFunding::DirectReserve { receipt } = input.funding { next_round.swap = Some(receipt); }
     next_round.last_completed = round.last_completed;
     next_round.lifecycle = lifecycle;
     next_round.active_sequence = input.sequence;

@@ -127,6 +127,12 @@ fn original_rent_is_recovered_and_ambiguous_stake_excess_is_reserved_separately(
         let len = f.custody.accounts[i].data.len();
         f.custody.accounts[i].lamports += f.custody.rent.minimum_balance(len) - old.minimum_balance(len);
     }
+    // A physical top-up alone leaves the five Config V2 technical bases stale.
+    reject(f.clone(), Some(error(Piv1Error::AccountRentDeficit)));
+    // Model the already-processed technical top-ups before exercising the
+    // original temporary stake rent ledger. Each vault was funded above.
+    let new_basis = f.custody.rent.minimum_balance(0);
+    f.custody.edit_config(|config| config.record_initial_storage_reserve(new_basis));
     assert_ne!(leg.stake_rent_advanced_lamports, f.custody.rent.minimum_balance(200));
     success(&mut f); assert_eq!(f.round().cumulative_recovered_stake_rent_lamports, leg.stake_rent_advanced_lamports);
     let base = Fixture::new(false);

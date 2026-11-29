@@ -1,5 +1,5 @@
 //! D107/D108 host accounting tests, not router CPI or public-chain evidence.
-use piv1::{errors::Piv1Error, integrations::jupiter::{
+use piv1::{errors::Piv1Error, integrations::liquidity::{
     exact_book_debit, largest_safe_input, liquidity_plan, minimum_native_output,
     validate_receipt, LiquidityRoute, MAX_TOTAL_SWAP_LOSS_BPS, MIN_RETAINED_BOOK_VALUE_BPS,
 }};
@@ -8,16 +8,16 @@ use piv1::{errors::Piv1Error, integrations::jupiter::{
 fn selector_uses_actual_missing_liquidity_including_equality() {
     use LiquidityRoute::*;
     for (outgoing, pending, carry, shortfall, route) in [
-        (0,0,0,0,Liquid), (1,0,0,1,Jupiter),
-        (10_000_000,0,0,10_000_000,Jupiter),
-        (110_200_000_000,110_000_000_000,0,200_000_000,Jupiter),
-        (1_499_999_999,0,0,1_499_999_999,Jupiter),
+        (0,0,0,0,Liquid), (1,0,0,1,DirectReserve),
+        (10_000_000,0,0,10_000_000,DirectReserve),
+        (110_200_000_000,110_000_000_000,0,200_000_000,DirectReserve),
+        (1_499_999_999,0,0,1_499_999_999,DirectReserve),
         (1_500_000_000,0,0,1_500_000_000,DelayedWithdrawal),
         (1_500_000_001,0,0,1_500_000_001,DelayedWithdrawal),
         (15_000_000_000,10_000_000_000,0,5_000_000_000,DelayedWithdrawal),
         (15_000_000_000,15_000_000_000,0,0,Liquid),
         (800_000_000,500_000_000,300_000_000,0,Liquid),
-        (800_000_000,500_000_000,100_000_000,200_000_000,Jupiter),
+        (800_000_000,500_000_000,100_000_000,200_000_000,DirectReserve),
     ] {
         let p=liquidity_plan(outgoing,pending,carry);
         assert_eq!((p.shortfall_lamports,p.route),(shortfall,route));

@@ -39,11 +39,11 @@ pub fn process_instruction(
     if matches!(data.get(..8), Some(x) if x == b"PIV1RR01" || x == b"PIV1MR03") {
         return crate::recovery_execution::process_instruction(runtime_program_id, accounts, data);
     }
-    if data.get(..8)==Some(crate::swap_preparation_execution::MIGRATE_SELECTOR.as_slice()) {
-        return crate::swap_preparation_execution::process_migration(runtime_program_id, accounts, data);
+    if data.get(..8)==Some(crate::round_migration::MIGRATE_SELECTOR.as_slice()) {
+        return crate::round_migration::process_migration(runtime_program_id, accounts, data);
     }
-    if data.get(..8)==Some(crate::swap_preparation_execution::SELECTOR.as_slice()) {
-        return crate::swap_preparation_execution::process_instruction(runtime_program_id, accounts, data);
+    if data.get(..8)==Some(crate::integrations::reserve_withdrawal::SELECTOR.as_slice()) {
+        return crate::distribution_preparation_execution::process_instruction(runtime_program_id, accounts, data);
     }
     dispatch(runtime_program_id, accounts, data, cfg!(target_os = "solana"), Rent::get,
         execute_kif_claim, |event| anchor_lang::emit!(event), initialize_approved_genesis_with_checked_recipients)

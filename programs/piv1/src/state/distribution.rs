@@ -235,7 +235,7 @@ pub struct ActiveDistribution {
     pub actual_hwm_delta_lamports: u64,
     pub settled_protected_hwm_lamports: u64,
     /// V2 only: factual swap funding, never withdrawal burns or leg counters.
-    pub swap: Option<crate::integrations::jupiter::SwapReceipt>,
+    pub swap: Option<crate::integrations::liquidity::SwapReceipt>,
     /// V3 only: factual incidents and exact one-generation acknowledgement.
     pub recovery: Option<super::recovery::RecoveryReceipt>,
     /// V3 only: retained completed loss/action history, never active authority.
@@ -714,17 +714,23 @@ impl ActiveDistribution {
 
     fn validate_swap_funding(&self) -> Piv1Result<()> {
         if let Some(receipt) = self.swap {
-            use crate::integrations::jupiter::{liquidity_plan, validate_receipt, LiquidityRoute};
+            use crate::integrations::liquidity::{liquidity_plan, validate_receipt, LiquidityRoute};
             if self.version < Self::SWAP_VERSION || self.fixed_jitosol_withdrawal_target_units != 0 {
                 return Err(Piv1Error::InvalidSwapInput);
             }
             let plan = liquidity_plan(self.outgoing_gross_obligation_lamports,
                 self.pending_sol_snapshot_lamports, self.prior_next_cycle_yield_lamports);
-            if plan.route != LiquidityRoute::Jupiter { return Err(Piv1Error::InvalidSwapInput); }
-            let verified = validate_receipt(self.historical_jitosol_units, receipt.spent_units,
+            if plan.route != LiquidityRoute::DirectReserve { return Err(Piv1Error::InvalidSwapInput); }
+            // Existing open DEX rounds retain their original D-108 receipt. Only
+            // the direct quote can create a new receipt in open_distribution.
+            let direct = crate::integrations::reserve_withdrawal::derive_receipt(self.historical_jitosol_units,
+                self.snapshot_pool_total_lamports, self.snapshot_pool_token_supply, plan.shortfall_lamports,
+                crate::integrations::jito_identity::RawFee {numerator: self.snapshot_withdrawal_fee_numerator,
+                    denominator: self.snapshot_withdrawal_fee_denominator}).map(|q| q.receipt);
+            let matches = direct == Ok(receipt) || validate_receipt(self.historical_jitosol_units, receipt.spent_units,
                 self.snapshot_pool_total_lamports, self.snapshot_pool_token_supply,
-                plan.shortfall_lamports, receipt.actual_native_output_lamports)?;
-            if verified != receipt || self.snapshot_conversion_dust_lamports !=
+                plan.shortfall_lamports, receipt.actual_native_output_lamports) == Ok(receipt);
+            if !matches || self.snapshot_conversion_dust_lamports !=
                 plan.shortfall_lamports - receipt.official_book_debit_lamports {
                 return Err(Piv1Error::CumulativeReconciliationMismatch);
             }
@@ -1503,6 +1509,30 @@ mod tests {
         round
     }
 
+    #[test]
+    fn frozen_dex_receipt_with_fee_above_reserve_limit_remains_payable() {
+        let mut round = valid_active_round();
+        round.version = ActiveDistribution::SWAP_VERSION;
+        round.lifecycle = DistributionLifecycle::EscrowFunded;
+        round.fixed_jitosol_withdrawal_target_units = 0;
+        round.snapshot_leg_input_floor_units = 0;
+        round.maximum_useful_legs = 0;
+        round.stored_round_minimum_native_lamports = 0;
+        // 70 lamports missing, 35 units debited. The 95% original minimum
+        // is 67; a 68-lamport receipt remains valid for this frozen round.
+        round.swap = Some(crate::integrations::liquidity::SwapReceipt {
+            spent_units: 35, official_book_debit_lamports: 70,
+            actual_native_output_lamports: 68, minimum_native_output_lamports: 67,
+        });
+        round.recorded_escrow_available_lamports = 78;
+        assert_eq!(round.validate(), Ok(()));
+        let envelope = crate::state_persistence::StateEnvelope::distribution(&round).unwrap();
+        let restored = ActiveDistribution::deserialize(&mut &envelope.as_bytes()[8..]).unwrap();
+        assert_eq!(round, restored);
+        round.swap.as_mut().unwrap().minimum_native_output_lamports = 66;
+        assert!(round.validate().is_err());
+    }
+
     fn valid_initiated_leg() -> WithdrawalLeg {
         WithdrawalLeg {
             version: STATE_LAYOUT_VERSION,
@@ -2000,7 +2030,7 @@ mod recovery_maximum_codec_test {
     fn d111_maximum_v2_v3_payloads_and_padding_are_exact(){
         use crate::state::recovery::{RecoveryReceipt,CompletedRecoverySummary};
         let mut r=super::tests::maximum_active_distribution();r.version=2;
-        r.swap=Some(crate::integrations::jupiter::SwapReceipt{spent_units:u64::MAX,official_book_debit_lamports:u64::MAX,
+        r.swap=Some(crate::integrations::liquidity::SwapReceipt{spent_units:u64::MAX,official_book_debit_lamports:u64::MAX,
             actual_native_output_lamports:u64::MAX,minimum_native_output_lamports:u64::MAX});
         let old=r.try_to_vec().unwrap();assert_eq!(old.len()+8,924);
         r.version=3;r.recovery=Some(RecoveryReceipt{generation:u64::MAX,acknowledged_generation:u64::MAX,
