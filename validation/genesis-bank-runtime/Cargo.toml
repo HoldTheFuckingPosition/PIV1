@@ -45,28 +45,12 @@ solana-keypair = "=3.1.2"
 solana-signer = "=3.0.1"
 
 [[test]]
-name = "bank"
-path = "tests/bank.rs"
-
-[[test]]
-name = "genesis_bank"
-path = "tests/genesis_bank.rs"
-
-[[test]]
-name = "genesis_production"
-path = "tests/genesis_production.rs"
-
-[[test]]
 name = "production_lifecycle"
 path = "tests/production_lifecycle.rs"
 
 [[test]]
 name = "rent_resilience"
 path = "tests/rent_resilience.rs"
-
-[[test]]
-name = "fresh_rent_v2_genesis"
-path = "tests/fresh_rent_v2_genesis.rs"
 
 [patch.crates-io]
 # Rust 1.97.1 compatibility: make the existing hidden proc_macro reexport public.

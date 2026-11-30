@@ -124,7 +124,7 @@ That is the explicit compromise: a route to adapt over a very long lifetime, in 
 
 **Technology and governance.** Bugs, external protocol failures, compromised keys or an unsafe upgrade can interrupt the mechanism or cause loss. A rule that protects principal in normal operation is not insurance for that principal.
 
-**Execution and timing.** A program does not wake up and send a transaction by itself. Someone must call it. PIV1's current rules require at least ten days between successful distribution preparations, and a direct staking withdrawal can add protocol delays or minimum-amount constraints. There is no promise of a payment every ten days.
+**Execution and timing.** A program does not wake up and send a transaction by itself. Someone must call it. PIV1's current rules require at least ten days between successful distribution preparations, and the delayed stake-withdrawal route adds delegation and cooldown constraints. There is no promise of a payment every ten days.
 
 **Future ecosystem activity.** Planned dApps may or may not generate revenue. Principal growth from their fees depends on actual activity and actual receipts, not a projection.
 
@@ -138,17 +138,13 @@ PIV1 documents one concrete implementation and its trade-offs. It is not a unive
 
 ## 9. Where PIV1 stands
 
-This overview is published while development continues. The repository's **7 November 2026 checkpoint** records deployed Testnet code and successful staking, a liquid-funded distribution, beneficiary settlement, contribution integration and strict partial restaking. **The deployed program's complete delayed-withdrawal lifecycle remains unvalidated on the public cluster.** Those are recorded results, not a new live-chain observation performed for this editorial update.
+On 30 November 2026 the public Solana Testnet vault withdrew from the Jito stake pool’s SOL reserve, paid out rewards and returned to Idle. The installed program also completed a delayed withdrawal in a local Agave Bank. A naturally eligible delayed cycle on public Testnet remains open. The 15-basis-point reserve cost limit applies to the Testnet trial. Mainnet economics and deployment approval remain open. [Public receipts](PIV1_DIRECT_RESERVE_TESTNET_RESULT.md) · [Reproducible checks and limitations](PIV1_INDEPENDENT_REVIEW.md)
 
-For current progress, read the [Testnet readiness register](PIV1_M5_TESTNET_READINESS.md). For how the mechanism is implemented and checked, read [PIV1 Technical Architecture and Design Decisions](PIV1_TECHNICAL_ARCHITECTURE.md). The [master specification](PIV1_MASTER_SPEC.md) and [decision register](PIV1_DECISIONS.md) retain the exact rules; this overview is not an audit or a declaration of Mainnet readiness.
+The [protocol specification](PIV1_MASTER_SPEC.md) explains the accounting and governance. The [architecture](PIV1_TECHNICAL_ARCHITECTURE.md) follows a round through the program.
 
 ---
 
 **The idea in one sentence:** Build a principal intended to last, keep it productive, and let its staking rewards support the purpose it was created for.
-
-### Sources and scope
-
-PIV1 rules and the recorded Testnet status are grounded in repository snapshot [`58e1d2f`](https://github.com/HoldTheFuckingPosition/PIV1/tree/58e1d2fbbd8d8ab599bc3f16b553cb36ac7920c0), including its [master specification](https://github.com/HoldTheFuckingPosition/PIV1/blob/58e1d2fbbd8d8ab599bc3f16b553cb36ac7920c0/docs/PIV1_MASTER_SPEC.md), [decisions](https://github.com/HoldTheFuckingPosition/PIV1/blob/58e1d2fbbd8d8ab599bc3f16b553cb36ac7920c0/docs/PIV1_DECISIONS.md) and [recorded results](https://github.com/HoldTheFuckingPosition/PIV1/blob/58e1d2fbbd8d8ab599bc3f16b553cb36ac7920c0/README.md). The founder's 8 November clarification supplies the concept-first explanation and approval to publish during ongoing Testnet validation. No new economic rule or KIF acronym expansion is introduced.
 
 [^jito]: [Jito: token mechanics and rewards](https://www.jito.network/docs/jitosol/faqs/technical-faqs/).
 [^native]: [Solana: native staking](https://solana.com/docs/references/staking).

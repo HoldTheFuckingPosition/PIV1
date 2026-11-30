@@ -11,7 +11,9 @@ Commit capital for the long haul, stake it, and distribute the rewards according
 
 Simple concept. Ridiculously long ambition.
 
-The public Testnet vault has distributed genuine JitoSOL yield and returned to Idle. Start with the [review guide](docs/PIV1_INDEPENDENT_REVIEW.md) for the exact executable, the tests you can replay and the remaining Mainnet decisions.
+The public Testnet vault has distributed genuine JitoSOL yield and returned to Idle.
+
+[Economic rules](docs/PIV1_MASTER_SPEC.md) · [Architecture](docs/PIV1_TECHNICAL_ARCHITECTURE.md) · [Program source](programs/piv1/src/) · [Build and tests](docs/PIV1_INDEPENDENT_REVIEW.md#build-and-reproduce) · [Testnet receipts](docs/PIV1_DIRECT_RESERVE_TESTNET_RESULT.md) · [Open qualifications](docs/PIV1_INDEPENDENT_REVIEW.md#open-for-independent-review-and-production)
 
 ## Thinking in decades.
 
@@ -73,23 +75,14 @@ Under the normal rules, contributions to PIV1 are permanent and create no person
 The deployed sBPFv3 program is 891,816 bytes. Its SHA-256 is `aa614ccb8b468dd07033892bc36ad8190350b2d1c10e3b7506dcb2cf99110279`. Squads approved the upgrade with four signatures out of six. In the public cycle the JitoSOL reserve credited 4,108 lamports to PIV1 against a 4,113-lamport book debit. Settlement and integration returned the vault to Idle. [Public receipts and accounting](docs/PIV1_DIRECT_RESERVE_TESTNET_RESULT.md)
 
 - **Reproduce the candidate** using the [build and test commands](docs/PIV1_INDEPENDENT_REVIEW.md). The guide separates public receipts, local Bank executions and outstanding checks.
-- **Understand the rules** in the [master specification](docs/PIV1_MASTER_SPEC.md) and [decision register](docs/PIV1_DECISIONS.md). Ordinary distributions use the configured beneficiaries, six guardians and the on-chain cadence.
-- **Inspect the public Testnet vault** with the finalized, read-only command in the [review guide](docs/PIV1_INDEPENDENT_REVIEW.md). The isolated vault's [genesis record](docs/PIV1_2026_11_22_ISOLATED_TESTNET_V2.md) gives the public addresses and the order in which the accounts were initialized.
+- **Understand the rules** in the [master specification](docs/PIV1_MASTER_SPEC.md). Ordinary distributions use the configured beneficiaries, six guardians and the on-chain cadence.
+- **Inspect the public Testnet vault** with the finalized, read-only command in the [review guide](docs/PIV1_INDEPENDENT_REVIEW.md). Its output includes custody, eligible yield and whether the delayed route can open.
 
 ### Build your own vault
 
 A deployment's program ID determines its configuration, custody and distribution PDAs. For an independent instance, choose a fresh program ID, six guardian public keys, a four-of-six Squads multisig and vault, and your two SOL beneficiary addresses. Derive the new PDAs from that program ID. Record the network genesis, the official pool and mint, the recipients and the upgrade authority in your own public manifest. Preserve the protocol checks and permanent-contribution semantics when reviewing a fork.
 
-Start on Testnet with the [initializer manifest template](clients/cli/initializer-plan.example.json). The [historical initializer planner at its verified revision](https://github.com/HoldTheFuckingPosition/PIV1/tree/52366a31bd7d0ca508d5bb4949795f0385babf31/clients/cli) shows how public inputs become unsigned messages. Its source fingerprint is specific to that revision. Follow the [worked Testnet installation](docs/PIV1_2026_11_22_ISOLATED_TESTNET_V2.md) for the authority handover, governed initialization and funded genesis, and verify each receipt against your own addresses. The repository's reviewed Testnet fingerprints and source-pinned client fixtures identify the HTFP instance. A fork needs its own qualification. Under the [zlib license](LICENSE), keep the notice in source distributions, mark altered versions and identify the original authorship accurately.
-
-<details>
-<summary>Earlier checkpoints and documentation</summary>
-
-[Previous complete README](https://github.com/HoldTheFuckingPosition/PIV1/blob/0a46df9618e06ac98700061f2c82ea2271c14a65/README.md) · [7 November 2026 checkpoint](https://github.com/HoldTheFuckingPosition/PIV1/tree/58e1d2fbbd8d8ab599bc3f16b553cb36ac7920c0) · [Readiness register](docs/PIV1_M5_TESTNET_READINESS.md) · [Pilot checkpoint](docs/PIV1_PILOT_STATE.md)
-
-Older checkpoints describe their historical scope, not the latest state.
-
-</details>
+Start on Testnet with the [initializer manifest template](clients/cli/initializer-plan.example.json). The [historical initializer planner at its verified revision](https://github.com/HoldTheFuckingPosition/PIV1/tree/52366a31bd7d0ca508d5bb4949795f0385babf31/clients/cli) shows how public inputs become unsigned messages. Its source fingerprint is specific to that revision. Follow the [22 November Testnet genesis record](https://github.com/HoldTheFuckingPosition/PIV1/blob/45a39263bcfb3f8bf353cc577bae77a26b4ad93e/docs/PIV1_2026_11_22_ISOLATED_TESTNET_V2.md) for the authority handover, governed initialization and funded genesis, and verify each receipt against your own addresses. The repository's reviewed Testnet fingerprints and source-pinned client fixtures identify the HTFP instance. A fork needs its own qualification. Under the [zlib license](LICENSE), keep the notice in source distributions, mark altered versions and identify the original authorship accurately.
 
 ### License
 
