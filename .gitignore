@@ -65,3 +65,8 @@ Thumbs.db
 *.log
 *.tmp
 *.temp
+
+# Local review build outputs and Python caches
+/out/
+__pycache__/
+*.pyc

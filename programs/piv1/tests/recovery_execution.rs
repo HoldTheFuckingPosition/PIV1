@@ -266,15 +266,18 @@ fn d111_local_bank_fixture_is_bounded_same_round_with_real_instruction_shapes(){
         for m in ix.accounts{bytes.extend(m.pubkey.to_bytes());bytes.push(u8::from(m.is_signer)|(u8::from(m.is_writable)<<1));}
         bytes.extend((ix.data.len()as u32).to_le_bytes());bytes.extend(ix.data);}
     assert!(bytes.len()<256*1024);
-    if let Some(path) = excess_path {
-        let path = std::path::Path::new(&path);
-        assert_eq!(path.parent().unwrap().canonicalize().unwrap(), path.parent().unwrap());
-        assert!(!path.exists());
+    let output = excess_path.map(std::path::PathBuf::from).or_else(|| {
+        let path = std::path::PathBuf::from(std::env::var_os("PIV1_RECOVERY_LOCAL_FIXTURE")?);
+        // The caller can select an existing private export directory with TMPDIR.
+        let directory = std::env::temp_dir().canonicalize().expect("fixture export requires a temporary directory");
+        assert_eq!(path.parent(), Some(directory.as_path()));
+        Some(path)
+    });
+    if let Some(path) = output {
+        let parent = path.parent().expect("fixture export requires an absolute parent");
+        assert_eq!(parent.canonicalize().unwrap(), parent);
         std::fs::OpenOptions::new().create_new(true).write(true).open(path)
             .and_then(|mut file| std::io::Write::write_all(&mut file, &bytes)).unwrap();
-    } else if let Ok(path)=std::env::var("PIV1_RECOVERY_LOCAL_FIXTURE"){
-        assert!(path.starts_with("/home/jerem/piv1-pilot-checkpoints/recovery-implementation-20261108-a/"));
-        std::fs::write(path,bytes).unwrap();
     }
     // Fixture declaration, not a runtime PASS; the local Bank consumes this file.
     assert_eq!(r.version,2);assert_eq!(predicted_r.cumulative_cooldown_losses_lamports,77);
