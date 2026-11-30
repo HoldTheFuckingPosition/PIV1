@@ -1,0 +1,17 @@
+{
+  "archiveSha256": "3db37820d4767678a587cbd58daa10bf58e3f0fdbcce5cd4347ec4879f5254a1",
+  "archiveSourceUrl": "https://codeload.github.com/HoldTheFuckingPosition/PIV1/tar.gz/058195d416e6a1d7c097da79989585ee8174bd22",
+  "buildExitCode": 0,
+  "buildSourceTreeSha256": "60dfb6175745cd7d5b9da145cf9841af69ddad675baa3975d57c8722e7a2f14a",
+  "commit": "058195d416e6a1d7c097da79989585ee8174bd22",
+  "elfBytes": 891816,
+  "elfBytesEqualToPubliclyInstalledImage": true,
+  "elfSha256": "aa614ccb8b468dd07033892bc36ad8190350b2d1c10e3b7506dcb2cf99110279",
+  "freshBuild": true,
+  "gitTree": "f788062eb2aff81306c39a7465f6b7daecfd2496",
+  "repository": "https://github.com/HoldTheFuckingPosition/PIV1",
+  "sourceScope": "All inputs for production ELF and the checked-in build script verified byte-for-byte with the public Git commit",
+  "target": "sbpfv3-solana-solana",
+  "toolchain": "Anza platform-tools v1.54",
+  "verifiedBuildSourceFileCount": 82
+}
