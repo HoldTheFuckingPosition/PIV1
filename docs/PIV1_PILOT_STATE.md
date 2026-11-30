@@ -1,6 +1,10 @@
 # PIV1 technical pilot checkpoint
 
-## Direct reserve prototype qualified locally
+## Direct JitoSOL reserve trial completed on isolated Testnet V2
+
+CONFIRMED at finalized slot 470669925. The installed sBPFv3 ELF is 891,816 bytes and its digest is `aa614ccb8b468dd07033892bc36ad8190350b2d1c10e3b7506dcb2cf99110279`. The 4-of-6 Squads upgrade and the complete funded cycle have public receipts. KW spent 2,304,912,075 Testnet lamports before the Buffer refund to the writer. The exact book debit was 4,113 lamports, actual reserve credit was 4,108 and the final protected HWM was 150,000,998. M4 remains WAIVED_BY_FOUNDER - NON_BLOCKING - EXACT_SCOPE_UNVERIFIED. D-114 remains paused. [Public results and receipts](PIV1_DIRECT_RESERVE_TESTNET_RESULT.md) · [Independent public readback](evidence/piv1-direct-reserve/public-readback.json)
+
+## Historical local direct reserve qualification
 
 The strict isolated V2 source is c791495. The local candidate a58d4d0 replaces small-shortfall DEX preparation with a protected withdrawal from the official JitoSOL reserve. Five complete local Bank cycles, two historical receipt versions, Testnet reads, exact ELF and a bounded public trial proposal are recorded in the [qualification report](PIV1_DIRECT_RESERVE_LOCAL.md). The founder approved the all-in 15-bps cap and one public trial on the isolated V2 under its existing Squads 4/6. The KW budget is at most 2,382,831,075 Testnet lamports. M4 is WAIVED_BY_FOUNDER - NON_BLOCKING - EXACT_SCOPE_UNVERIFIED. D-114 remains paused.
 

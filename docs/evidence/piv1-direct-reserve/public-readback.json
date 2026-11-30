@@ -1,0 +1,98 @@
+{
+  "genesis": "4uhcVJyU9pJkvQyS88uRDiswHXSCkY3zQawwpjk2NsNY",
+  "endpoint": "https://api.testnet.solana.com",
+  "evidence": "Public finalized economic receipts, Ed25519 signatures and current public account readback",
+  "readbackSlot": 470670082,
+  "candidate": "aa614ccb8b468dd07033892bc36ad8190350b2d1c10e3b7506dcb2cf99110279",
+  "program": "FxJAXiBCyA6HQhA9T5yhihGJsY4WRAW5XPdsMdhhrDR",
+  "phases": [
+    {
+      "name": "prepare",
+      "signature": "5286gUW1FEN6JYEpu2HsTNRB9HR5juxWsmAv6AqqhVgU2u1bBYXmHd6rfNqcyT5BF7cQoyeVL5WSt98hg5mEmmYX",
+      "slot": 470669864,
+      "computeUnits": 664642,
+      "fee": 5000
+    },
+    {
+      "name": "settle",
+      "signature": "3cPcbBFVjSEjfeh7A2thZVHopE7bdFqmencqjGnJzK7mViRyeZmJtY8VqQgk54rxUxtdeF9EgMcY1mzVV1TcT7WQ",
+      "slot": 470669894,
+      "computeUnits": 713556,
+      "fee": 5000
+    },
+    {
+      "name": "integrate",
+      "signature": "A7hZAdL4jvo1RNjDDThan5o288bkv4SG3vSp7LHniYVa6K7B6DcgfcyL9ADNiLqw7C2A7ChqWVhy68fDdZcAhDK",
+      "slot": 470669925,
+      "computeUnits": 608184,
+      "fee": 5000
+    }
+  ],
+  "totalEconomicCU": 1986382,
+  "economics": {
+    "gross": "5111",
+    "gap": "4113",
+    "spent": "3066",
+    "feeUnits": "4",
+    "burn": "3062",
+    "debit": "4113",
+    "output": "4108",
+    "loss": "5",
+    "htfp": "3010",
+    "team": "995",
+    "kif": "102",
+    "bitmap": 1,
+    "guardianCredits": [
+      "102",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "retainedDust": "1",
+    "permanentCompound": "996",
+    "integratedContribution": "0",
+    "principalAfter": "150000998",
+    "historicalUnits": "111801254",
+    "historicalLamports": "1"
+  },
+  "finances": {
+    "operatingWallets": {
+      "4WKQg3Sm8bvHS8DBmxoiMMi4Fev4mJU6ZLwGSTg6jDna": {
+        "opening": "385621826815",
+        "delta": "-2304912075",
+        "actual": "383316914740"
+      },
+      "5PBQruUvUg9DrMJ1onM8iM2BXxPcqjRZYmfY9Gbb6DnP": {
+        "opening": "329600",
+        "delta": "2492242075",
+        "actual": "2492571675"
+      },
+      "GyG1L1eUUpPdawicQdg6cafLBZNGNYLGbWgFud3aEpgb": {
+        "opening": "329600",
+        "delta": "0",
+        "actual": "329600"
+      }
+    },
+    "approvedPeak": "2382831075",
+    "observedPeak": 2304912075,
+    "sourceDebit": "2304912075",
+    "signedOriginals": 946,
+    "signatures": 953,
+    "fees": "4765000",
+    "governanceRentRetained": "3296000",
+    "bufferRentRefunded": "2296851075",
+    "programDataOldRent": "2492262675",
+    "programDataNewRent": 2296871675,
+    "programDataRentReclaimed": "195391000",
+    "spill": "2492242075",
+    "feesPlusRetainedGovernanceRent": "8061000"
+  },
+  "verification": {
+    "economicReceiptsFetched": 3,
+    "otherPublicReceiptsFetched": 5,
+    "allLocallyRecordedFinalizedReceiptsChecked": 946,
+    "source": "Original wire, finalized metadata and per-account deltas compared independently"
+  }
+}

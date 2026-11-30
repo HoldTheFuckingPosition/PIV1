@@ -1,5 +1,7 @@
 # Direct reserve upgrade and functional trial on Solana Testnet
 
+Finalized execution and accounts are recorded in the [public result](PIV1_DIRECT_RESERVE_TESTNET_RESULT.md).
+
 ## Exact candidate and authorization
 
 The founder approved an all-in 15-bps cost ceiling, including Jito withdrawal fees and integer rounding on the exact historical book debit. The approval covers one governed upgrade of isolated strict V2 and one genuinely eligible direct withdrawal through settlement and integration. KW is the existing public funding source `4WKQg3Sm8bvHS8DBmxoiMMi4Fev4mJU6ZLwGSTg6jDna`. The hard operating budget is 2,382,831,075 Testnet lamports. Publication of the tested source and sanitized evidence follows a successful public cycle. M4 is **WAIVED_BY_FOUNDER - NON_BLOCKING - EXACT_SCOPE_UNVERIFIED**. D-114 remains paused.

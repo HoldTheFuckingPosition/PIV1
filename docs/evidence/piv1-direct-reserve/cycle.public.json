@@ -1,0 +1,1063 @@
+{
+  "accountingSnapshots": {
+    "complete": {
+      "accounting": {
+        "accounted_historical_jitosol_units": 111801254,
+        "accounted_historical_sol_lamports": 1,
+        "accounted_pending_jitosol_units": 0,
+        "accounted_pending_sol_lamports": 0,
+        "collective_kif_carry_lamports": 0,
+        "cumulative_contribution_value_lamports": 149999999,
+        "cumulative_gross_yield_lamports": 5111,
+        "cumulative_htfp_paid_lamports": 3010,
+        "cumulative_kif_claimed_lamports": 0,
+        "cumulative_kif_credited_lamports": 102,
+        "cumulative_permanent_compound_lamports": 996,
+        "cumulative_retained_dust_lamports": 3,
+        "cumulative_team_owner_paid_lamports": 995,
+        "cumulative_zero_active_kif_compound_lamports": 0,
+        "kif_claim_liability_lamports": 102,
+        "last_successful_preparation_at": 1796001531,
+        "last_valid_insufficient_attempt_at": null,
+        "next_cycle_yield_lamports": 0,
+        "next_distribution_sequence": 1,
+        "protected_principal_hwm_lamports": 150000998
+      },
+      "beneficiaryBalances": [
+        332610,
+        330595
+      ],
+      "guardianKif": [
+        {
+          "claimable": "102",
+          "claimed": "0",
+          "earned": "102",
+          "last": "692"
+        },
+        {
+          "claimable": "0",
+          "claimed": "0",
+          "earned": "0",
+          "last": null
+        },
+        {
+          "claimable": "0",
+          "claimed": "0",
+          "earned": "0",
+          "last": null
+        },
+        {
+          "claimable": "0",
+          "claimed": "0",
+          "earned": "0",
+          "last": null
+        },
+        {
+          "claimable": "0",
+          "claimed": "0",
+          "earned": "0",
+          "last": null
+        },
+        {
+          "claimable": "0",
+          "claimed": "0",
+          "earned": "0",
+          "last": null
+        }
+      ],
+      "jito": {
+        "available": 4385114796569,
+        "d": 1000,
+        "epoch": 1102,
+        "manager": 73579475924,
+        "mintSupply": 3335403241775,
+        "n": 1,
+        "pendingJito": 0,
+        "principal": 111801254,
+        "reserve": 4385117079449,
+        "s": 3335403241775,
+        "t": 4475028626713
+      },
+      "lifecycle": "Idle",
+      "observationSlot": 470669942,
+      "rentExcludedSolBalances": {
+        "distribution_escrow": 0,
+        "kif_sol_vault": 102,
+        "operational_sol_vault": 0,
+        "pending_sol_vault": 0,
+        "principal_sol_queue": 1
+      }
+    },
+    "integrate": {
+      "accounting": {
+        "accounted_historical_jitosol_units": 111804320,
+        "accounted_historical_sol_lamports": 0,
+        "accounted_pending_jitosol_units": 0,
+        "accounted_pending_sol_lamports": 0,
+        "collective_kif_carry_lamports": 0,
+        "cumulative_contribution_value_lamports": 149999999,
+        "cumulative_gross_yield_lamports": 5111,
+        "cumulative_htfp_paid_lamports": 3010,
+        "cumulative_kif_claimed_lamports": 0,
+        "cumulative_kif_credited_lamports": 102,
+        "cumulative_permanent_compound_lamports": 996,
+        "cumulative_retained_dust_lamports": 3,
+        "cumulative_team_owner_paid_lamports": 995,
+        "cumulative_zero_active_kif_compound_lamports": 0,
+        "kif_claim_liability_lamports": 102,
+        "last_successful_preparation_at": 1796001531,
+        "last_valid_insufficient_attempt_at": null,
+        "next_cycle_yield_lamports": 0,
+        "next_distribution_sequence": 1,
+        "protected_principal_hwm_lamports": 150000998
+      },
+      "beneficiaryBalances": [
+        332610,
+        330595
+      ],
+      "guardianKif": [
+        {
+          "claimable": "102",
+          "claimed": "0",
+          "earned": "102",
+          "last": "692"
+        },
+        {
+          "claimable": "0",
+          "claimed": "0",
+          "earned": "0",
+          "last": null
+        },
+        {
+          "claimable": "0",
+          "claimed": "0",
+          "earned": "0",
+          "last": null
+        },
+        {
+          "claimable": "0",
+          "claimed": "0",
+          "earned": "0",
+          "last": null
+        },
+        {
+          "claimable": "0",
+          "claimed": "0",
+          "earned": "0",
+          "last": null
+        },
+        {
+          "claimable": "0",
+          "claimed": "0",
+          "earned": "0",
+          "last": null
+        }
+      ],
+      "jito": {
+        "available": 4385114796569,
+        "d": 1000,
+        "epoch": 1102,
+        "manager": 73579475924,
+        "mintSupply": 3335403241775,
+        "n": 1,
+        "pendingJito": 0,
+        "principal": 111801254,
+        "reserve": 4385117079449,
+        "s": 3335403241775,
+        "t": 4475028626713
+      },
+      "lifecycle": "Settled",
+      "observationSlot": 470669911,
+      "rentExcludedSolBalances": {
+        "distribution_escrow": 1,
+        "kif_sol_vault": 102,
+        "operational_sol_vault": 0,
+        "pending_sol_vault": 0,
+        "principal_sol_queue": 0
+      }
+    },
+    "prepare": {
+      "accounting": {
+        "accounted_historical_jitosol_units": 111804320,
+        "accounted_historical_sol_lamports": 0,
+        "accounted_pending_jitosol_units": 0,
+        "accounted_pending_sol_lamports": 0,
+        "collective_kif_carry_lamports": 0,
+        "cumulative_contribution_value_lamports": 149999999,
+        "cumulative_gross_yield_lamports": 0,
+        "cumulative_htfp_paid_lamports": 0,
+        "cumulative_kif_claimed_lamports": 0,
+        "cumulative_kif_credited_lamports": 0,
+        "cumulative_permanent_compound_lamports": 0,
+        "cumulative_retained_dust_lamports": 0,
+        "cumulative_team_owner_paid_lamports": 0,
+        "cumulative_zero_active_kif_compound_lamports": 0,
+        "kif_claim_liability_lamports": 0,
+        "last_successful_preparation_at": null,
+        "last_valid_insufficient_attempt_at": null,
+        "next_cycle_yield_lamports": 0,
+        "next_distribution_sequence": 0,
+        "protected_principal_hwm_lamports": 149999999
+      },
+      "beneficiaryBalances": [
+        329600,
+        329600
+      ],
+      "guardianKif": [
+        {
+          "claimable": "0",
+          "claimed": "0",
+          "earned": "0",
+          "last": "692"
+        },
+        {
+          "claimable": "0",
+          "claimed": "0",
+          "earned": "0",
+          "last": null
+        },
+        {
+          "claimable": "0",
+          "claimed": "0",
+          "earned": "0",
+          "last": null
+        },
+        {
+          "claimable": "0",
+          "claimed": "0",
+          "earned": "0",
+          "last": null
+        },
+        {
+          "claimable": "0",
+          "claimed": "0",
+          "earned": "0",
+          "last": null
+        },
+        {
+          "claimable": "0",
+          "claimed": "0",
+          "earned": "0",
+          "last": null
+        }
+      ],
+      "jito": {
+        "available": 4385114800677,
+        "d": 1000,
+        "epoch": 1102,
+        "manager": 73579475920,
+        "mintSupply": 3335403244837,
+        "n": 1,
+        "pendingJito": 0,
+        "principal": 111804320,
+        "reserve": 4385117083557,
+        "s": 3335403244837,
+        "t": 4475028630821
+      },
+      "lifecycle": "Idle",
+      "observationSlot": 470669851,
+      "rentExcludedSolBalances": {
+        "distribution_escrow": 0,
+        "kif_sol_vault": 0,
+        "operational_sol_vault": 0,
+        "pending_sol_vault": 0,
+        "principal_sol_queue": 0
+      }
+    },
+    "settle": {
+      "accounting": {
+        "accounted_historical_jitosol_units": 111804320,
+        "accounted_historical_sol_lamports": 0,
+        "accounted_pending_jitosol_units": 0,
+        "accounted_pending_sol_lamports": 0,
+        "collective_kif_carry_lamports": 0,
+        "cumulative_contribution_value_lamports": 149999999,
+        "cumulative_gross_yield_lamports": 0,
+        "cumulative_htfp_paid_lamports": 0,
+        "cumulative_kif_claimed_lamports": 0,
+        "cumulative_kif_credited_lamports": 0,
+        "cumulative_permanent_compound_lamports": 0,
+        "cumulative_retained_dust_lamports": 0,
+        "cumulative_team_owner_paid_lamports": 0,
+        "cumulative_zero_active_kif_compound_lamports": 0,
+        "kif_claim_liability_lamports": 0,
+        "last_successful_preparation_at": 1796001531,
+        "last_valid_insufficient_attempt_at": null,
+        "next_cycle_yield_lamports": 0,
+        "next_distribution_sequence": 1,
+        "protected_principal_hwm_lamports": 149999999
+      },
+      "beneficiaryBalances": [
+        329600,
+        329600
+      ],
+      "guardianKif": [
+        {
+          "claimable": "0",
+          "claimed": "0",
+          "earned": "0",
+          "last": "692"
+        },
+        {
+          "claimable": "0",
+          "claimed": "0",
+          "earned": "0",
+          "last": null
+        },
+        {
+          "claimable": "0",
+          "claimed": "0",
+          "earned": "0",
+          "last": null
+        },
+        {
+          "claimable": "0",
+          "claimed": "0",
+          "earned": "0",
+          "last": null
+        },
+        {
+          "claimable": "0",
+          "claimed": "0",
+          "earned": "0",
+          "last": null
+        },
+        {
+          "claimable": "0",
+          "claimed": "0",
+          "earned": "0",
+          "last": null
+        }
+      ],
+      "jito": {
+        "available": 4385114796569,
+        "d": 1000,
+        "epoch": 1102,
+        "manager": 73579475924,
+        "mintSupply": 3335403241775,
+        "n": 1,
+        "pendingJito": 0,
+        "principal": 111801254,
+        "reserve": 4385117079449,
+        "s": 3335403241775,
+        "t": 4475028626713
+      },
+      "lifecycle": "EscrowFunded",
+      "observationSlot": 470669880,
+      "rentExcludedSolBalances": {
+        "distribution_escrow": 4108,
+        "kif_sol_vault": 0,
+        "operational_sol_vault": 0,
+        "pending_sol_vault": 0,
+        "principal_sol_queue": 0
+      }
+    }
+  },
+  "baselineSource": "c7914950242ac07927eed38a5e1dc3cf2e5f13a8",
+  "controlTransactions": {
+    "approve_1": {
+      "blockTime": 1796001494,
+      "computeUnits": 10232,
+      "feeLamports": 10000,
+      "messageSha256": "583eb340f4c61b24e96857000f7ef5191277f6d939d4140a582de6f7662bcba7",
+      "nativeChanges": {
+        "GyG1L1eUUpPdawicQdg6cafLBZNGNYLGbWgFud3aEpgb": {
+          "after": 384600,
+          "before": 394600,
+          "delta": -10000
+        }
+      },
+      "operation": "approve_1",
+      "publicSigners": [
+        "GyG1L1eUUpPdawicQdg6cafLBZNGNYLGbWgFud3aEpgb",
+        "5WcsHLcUk2bL5xF1w5q8sEUinQbACiSmMcPQe4XSiTyK"
+      ],
+      "signature": "5YYQJ9AgihgZTeLR5P1ukDvFmSFaPDcfSBV2WAzNeowiz6UWpAaF13NGeR2MYxgJSEnjM1rGVd1g3PiAEZ6FkwUN",
+      "signatures": [
+        "5YYQJ9AgihgZTeLR5P1ukDvFmSFaPDcfSBV2WAzNeowiz6UWpAaF13NGeR2MYxgJSEnjM1rGVd1g3PiAEZ6FkwUN",
+        "3nht2edvahgLq58Mj6t2u7EqEZEWmLA5PVwQzJWiNZFAiGtjcacj8NGWeMf25QbEgTdBH6rBYRnbtErbjn6ucoeW"
+      ],
+      "slot": 470669691,
+      "splChanges": [],
+      "transactionIndex": 3,
+      "wireBytes": 399,
+      "wireSha256": "9d55af5c2862611920a6ac16724a9992fb221c5036812d82e640b0ff2cc11d9f"
+    },
+    "approve_2": {
+      "blockTime": 1796001501,
+      "computeUnits": 10714,
+      "feeLamports": 10000,
+      "messageSha256": "62dcdc4bd4a27245a40724595e3a330e745272a22198fca68441e729c8739725",
+      "nativeChanges": {
+        "GyG1L1eUUpPdawicQdg6cafLBZNGNYLGbWgFud3aEpgb": {
+          "after": 374600,
+          "before": 384600,
+          "delta": -10000
+        }
+      },
+      "operation": "approve_2",
+      "publicSigners": [
+        "GyG1L1eUUpPdawicQdg6cafLBZNGNYLGbWgFud3aEpgb",
+        "8BPkx38raxWPb4VtWeBUsQGsSDnnZ6RAtoeuk31mBCQP"
+      ],
+      "signature": "2KoRcohGPz974pq56iWef69bkneuxf2udS7VPuP2sirBZhbV3XzD6VJUYA6232XvA2PuuZRxAgzbFmFVPbmP7jbc",
+      "signatures": [
+        "2KoRcohGPz974pq56iWef69bkneuxf2udS7VPuP2sirBZhbV3XzD6VJUYA6232XvA2PuuZRxAgzbFmFVPbmP7jbc",
+        "4f7zB8R9dRR3XA2PY9X9hTqTB69nAKa1n8sBuhnsokgXgsfA7rFDWPFQT8ZkZ2DG9VkQyQbSExjWbLNbQZkbzqJ5"
+      ],
+      "slot": 470669722,
+      "splChanges": [],
+      "transactionIndex": 0,
+      "wireBytes": 399,
+      "wireSha256": "2d91ffee8059b2003f12f8bdeb83e068992517a0b0e04437b3bdef078795282b"
+    },
+    "approve_3": {
+      "blockTime": 1796001507,
+      "computeUnits": 11213,
+      "feeLamports": 10000,
+      "messageSha256": "0ca1961fcaecdaa40abfd72babff5422b91f34dffe4c021123c148c5ea15a8cd",
+      "nativeChanges": {
+        "GyG1L1eUUpPdawicQdg6cafLBZNGNYLGbWgFud3aEpgb": {
+          "after": 364600,
+          "before": 374600,
+          "delta": -10000
+        }
+      },
+      "operation": "approve_3",
+      "publicSigners": [
+        "GyG1L1eUUpPdawicQdg6cafLBZNGNYLGbWgFud3aEpgb",
+        "9DkAwCkEZonDU4vRRBq2q18haN5VpNakwcGT65Neaodv"
+      ],
+      "signature": "5FXr1c4qSq9DNQXWvxLBQUh3avnkTXU7JH54fkzC6tJVgQUaTcqKw1jkTg1fLZZQTU4E1uG12yZYK9fmk2nQbzVC",
+      "signatures": [
+        "5FXr1c4qSq9DNQXWvxLBQUh3avnkTXU7JH54fkzC6tJVgQUaTcqKw1jkTg1fLZZQTU4E1uG12yZYK9fmk2nQbzVC",
+        "5PwqnDF8smtNDyCbVRba6jb4X1RHEzgRsghMkasRitjwbxzgREGFTzCEsGvtPM6dVijy5DbUEpoNkFWqXxzWabJA"
+      ],
+      "slot": 470669753,
+      "splChanges": [],
+      "transactionIndex": 8,
+      "wireBytes": 399,
+      "wireSha256": "eb9b6a0c6a104809b18afd6ac6db92621302164e828391700c13a4edbd67e3ca"
+    },
+    "approve_4": {
+      "blockTime": 1796001514,
+      "computeUnits": 11837,
+      "feeLamports": 10000,
+      "messageSha256": "759bf6492db1e5cd6d0c6530447250ee0872319c2a3ee20358be1d3e9114dd96",
+      "nativeChanges": {
+        "GyG1L1eUUpPdawicQdg6cafLBZNGNYLGbWgFud3aEpgb": {
+          "after": 354600,
+          "before": 364600,
+          "delta": -10000
+        }
+      },
+      "operation": "approve_4",
+      "publicSigners": [
+        "GyG1L1eUUpPdawicQdg6cafLBZNGNYLGbWgFud3aEpgb",
+        "9J1qLzxFrUwqUBvhCZmC5tEqYdPVPNTypAEVSDPiZwgF"
+      ],
+      "signature": "3QctgHr1BHqraFZrbPGbyHfgsLv9UpFBSJuWboWbKLTafMsNUvMhvC8uiDH3aQ9qv2yRL172MH4C7eG9Fwkt4q2E",
+      "signatures": [
+        "3QctgHr1BHqraFZrbPGbyHfgsLv9UpFBSJuWboWbKLTafMsNUvMhvC8uiDH3aQ9qv2yRL172MH4C7eG9Fwkt4q2E",
+        "2U7Uqm8ScL3fQvfJwxzxfpoToehQQaThjczyfNdRrCN3RcUqgWVNXuzY3NUhjSWhTQV3uN9Q2ARn9xHUcyw2bAPZ"
+      ],
+      "slot": 470669784,
+      "splChanges": [],
+      "transactionIndex": 7,
+      "wireBytes": 399,
+      "wireSha256": "07915bf33a8ca94b0cbd65e01b859a5a9a84bd41352e0ad2311a1cb9cbd1f81c"
+    },
+    "buffer-authority": {
+      "blockTime": 1796001467,
+      "computeUnits": 2370,
+      "feeLamports": 5000,
+      "messageSha256": "83ec023f1126c11e318bf639b6da825b90662620af4eee44c948549499b338a6",
+      "nativeChanges": {
+        "5PBQruUvUg9DrMJ1onM8iM2BXxPcqjRZYmfY9Gbb6DnP": {
+          "after": 329600,
+          "before": 334600,
+          "delta": -5000
+        }
+      },
+      "operation": "buffer-authority",
+      "publicSigners": [
+        "5PBQruUvUg9DrMJ1onM8iM2BXxPcqjRZYmfY9Gbb6DnP"
+      ],
+      "signature": "3ri1RqaeZqJv3NzbFSDYVbZF4BL9PHfjnZqrXzNQgdMNNkhrsVyeS2kShBvjLhXdzaHw7CiVVD1A8amoTy6Lb5pt",
+      "signatures": [
+        "3ri1RqaeZqJv3NzbFSDYVbZF4BL9PHfjnZqrXzNQgdMNNkhrsVyeS2kShBvjLhXdzaHw7CiVVD1A8amoTy6Lb5pt"
+      ],
+      "slot": 470669564,
+      "splChanges": [],
+      "transactionIndex": 0,
+      "wireBytes": 240,
+      "wireSha256": "9a5212ed3cfc05a6e9592cc3d8d6d3129d35ff6909b6923db5f152707407c3ba"
+    },
+    "buffer-create": {
+      "blockTime": 1795998782,
+      "computeUnits": 2520,
+      "feeLamports": 5000,
+      "messageSha256": "ceb218c855ddb1b13ed6dae8a2e4d09be937503169f7f0582b10c72fe60b336d",
+      "nativeChanges": {
+        "5PBQruUvUg9DrMJ1onM8iM2BXxPcqjRZYmfY9Gbb6DnP": {
+          "after": 4999600,
+          "before": 2301855675,
+          "delta": -2296856075
+        },
+        "7Z71muihDh8gCYZbT1ZLCZAbHg8JD7k3egCaKt7GJkGP": {
+          "after": 2296851075,
+          "before": 0,
+          "delta": 2296851075
+        }
+      },
+      "operation": "buffer-create",
+      "publicSigners": [
+        "5PBQruUvUg9DrMJ1onM8iM2BXxPcqjRZYmfY9Gbb6DnP"
+      ],
+      "signature": "33EbSPL9CZd8RNe27xgPEcxALk5a4DvMwtw2UV2vPDdUpvLjHJkVxtPWMm7qhvK5X3MFGSUwUJ21JYshMu7feqV7",
+      "signatures": [
+        "33EbSPL9CZd8RNe27xgPEcxALk5a4DvMwtw2UV2vPDdUpvLjHJkVxtPWMm7qhvK5X3MFGSUwUJ21JYshMu7feqV7"
+      ],
+      "slot": 470657147,
+      "splChanges": [],
+      "transactionIndex": 4,
+      "wireBytes": 368,
+      "wireSha256": "74c280019a7616abb93b4659c300a2a1464f3b2b840e57ebb6872b6b0db04546"
+    },
+    "execute": {
+      "blockTime": 1796001522,
+      "computeUnits": 39097,
+      "feeLamports": 10000,
+      "messageSha256": "c9165a573258748373ff4c5c5372ac2a68474132b9b26f9179257876d39b3d42",
+      "nativeChanges": {
+        "5PBQruUvUg9DrMJ1onM8iM2BXxPcqjRZYmfY9Gbb6DnP": {
+          "after": 2492571675,
+          "before": 329600,
+          "delta": 2492242075
+        },
+        "7Z71muihDh8gCYZbT1ZLCZAbHg8JD7k3egCaKt7GJkGP": {
+          "after": 0,
+          "before": 2296851075,
+          "delta": -2296851075
+        },
+        "Fr7sxef6YNEbN5k35tV3PCtG6r6CtNRY4MPNFsX2atVZ": {
+          "after": 2296871675,
+          "before": 2492262675,
+          "delta": -195391000
+        },
+        "GyG1L1eUUpPdawicQdg6cafLBZNGNYLGbWgFud3aEpgb": {
+          "after": 344600,
+          "before": 354600,
+          "delta": -10000
+        }
+      },
+      "operation": "execute",
+      "publicSigners": [
+        "GyG1L1eUUpPdawicQdg6cafLBZNGNYLGbWgFud3aEpgb",
+        "5WcsHLcUk2bL5xF1w5q8sEUinQbACiSmMcPQe4XSiTyK"
+      ],
+      "signature": "55NqLihyowgUpYL1LhUFfpkxsRrDmXx2tHzqkvokfHa5yRqw77RaQGYMnwqpdfhH2zY3UVKJRVFmj8ds3Dcw3c7w",
+      "signatures": [
+        "55NqLihyowgUpYL1LhUFfpkxsRrDmXx2tHzqkvokfHa5yRqw77RaQGYMnwqpdfhH2zY3UVKJRVFmj8ds3Dcw3c7w",
+        "a9pHysV3hMPu9Hi8Dg8fbyuzJc154Y7xWuRj5n7B43fS3h8NqY6y1Tcpj8bGV8keCFZh55vzrCyGMG4xDXTxT55"
+      ],
+      "slot": 470669821,
+      "splChanges": [],
+      "transactionIndex": 1,
+      "wireBytes": 695,
+      "wireSha256": "7838cbce5c65ab88ad0dfa1b86d5065d1c09b1802943874444dfdf0603d5f61b"
+    },
+    "kw-operational-funding": {
+      "blockTime": 1795998777,
+      "computeUnits": 300,
+      "feeLamports": 5000,
+      "messageSha256": "2d83eaed973d3614f80c5539ceea21b3c16a0da7066a519953eb8f19e5c1bf25",
+      "nativeChanges": {
+        "4WKQg3Sm8bvHS8DBmxoiMMi4Fev4mJU6ZLwGSTg6jDna": {
+          "after": 383316914740,
+          "before": 385621826815,
+          "delta": -2304912075
+        },
+        "5PBQruUvUg9DrMJ1onM8iM2BXxPcqjRZYmfY9Gbb6DnP": {
+          "after": 2301855675,
+          "before": 329600,
+          "delta": 2301526075
+        },
+        "GyG1L1eUUpPdawicQdg6cafLBZNGNYLGbWgFud3aEpgb": {
+          "after": 3710600,
+          "before": 329600,
+          "delta": 3381000
+        }
+      },
+      "operation": "kw-operational-funding",
+      "publicSigners": [
+        "4WKQg3Sm8bvHS8DBmxoiMMi4Fev4mJU6ZLwGSTg6jDna"
+      ],
+      "signature": "4KbjJ6NqudLgqSvm9FtTmig7cu4mk9cJ487KBnFo6Bm81anxEYL2vgH72XNQCu7B78qHoJSSURqdXHgpsWsA9PjS",
+      "signatures": [
+        "4KbjJ6NqudLgqSvm9FtTmig7cu4mk9cJ487KBnFo6Bm81anxEYL2vgH72XNQCu7B78qHoJSSURqdXHgpsWsA9PjS"
+      ],
+      "slot": 470657122,
+      "splChanges": [],
+      "transactionIndex": 5,
+      "wireBytes": 264,
+      "wireSha256": "892dbcb22b45645f997e7fa3738537ddd5f37547cb815ae8a42161274a75a64f"
+    },
+    "proposal_create": {
+      "blockTime": 1796001488,
+      "computeUnits": 20972,
+      "feeLamports": 10000,
+      "messageSha256": "b7a649ed7e38b752bfd5f0386e722362bba3e30f26a718619d21dcade804df91",
+      "nativeChanges": {
+        "96n9BLQdb3cMtEvAfzepk3FzZcQJLz1CVUrfC6XfSZz6": {
+          "after": 1993050,
+          "before": 0,
+          "delta": 1993050
+        },
+        "GyG1L1eUUpPdawicQdg6cafLBZNGNYLGbWgFud3aEpgb": {
+          "after": 394600,
+          "before": 2397650,
+          "delta": -2003050
+        }
+      },
+      "operation": "proposal_create",
+      "publicSigners": [
+        "GyG1L1eUUpPdawicQdg6cafLBZNGNYLGbWgFud3aEpgb",
+        "5WcsHLcUk2bL5xF1w5q8sEUinQbACiSmMcPQe4XSiTyK"
+      ],
+      "signature": "4wrELfTty9yXiHq7qpncc8pX57nV4H3of8w6zoVxf6gArYekEhoe5Gx8mZVya35iCC3hAeKr9LzdZrFzLfbYep2s",
+      "signatures": [
+        "4wrELfTty9yXiHq7qpncc8pX57nV4H3of8w6zoVxf6gArYekEhoe5Gx8mZVya35iCC3hAeKr9LzdZrFzLfbYep2s",
+        "FoEjrQbmGTE6xov6LsppbqMj11xGn5qkv8vswNHVqDgWd9v1FxaapE7xJxVzHpJAEDvvWn7MDmet1hNYFoa2bw6"
+      ],
+      "slot": 470669660,
+      "splChanges": [],
+      "transactionIndex": 4,
+      "wireBytes": 441,
+      "wireSha256": "80001e0a70d3f1d99a57aa919b072815b34b34e48f26a79e0477f97105cdef28"
+    },
+    "transaction_create": {
+      "blockTime": 1796001481,
+      "computeUnits": 30241,
+      "feeLamports": 10000,
+      "messageSha256": "f1338936741ce1b6853df6acbacb52ec1addb25d8d791e4c613ac33fae7afe67",
+      "nativeChanges": {
+        "FnRjGBXNq1ShUNncMhwBpbxFiiB6DCwNLFp1uiTviBhJ": {
+          "after": 1302950,
+          "before": 0,
+          "delta": 1302950
+        },
+        "GyG1L1eUUpPdawicQdg6cafLBZNGNYLGbWgFud3aEpgb": {
+          "after": 2397650,
+          "before": 3710600,
+          "delta": -1312950
+        }
+      },
+      "operation": "transaction_create",
+      "publicSigners": [
+        "GyG1L1eUUpPdawicQdg6cafLBZNGNYLGbWgFud3aEpgb",
+        "5WcsHLcUk2bL5xF1w5q8sEUinQbACiSmMcPQe4XSiTyK"
+      ],
+      "signature": "31uNS4oAzQijnY3ts7zkaymi9ke58CoLsjRB3LLyCeoN2cjyeeM2kN7vQbj7my4bAcqH56pNVbx4JqjLJtdgVd2o",
+      "signatures": [
+        "31uNS4oAzQijnY3ts7zkaymi9ke58CoLsjRB3LLyCeoN2cjyeeM2kN7vQbj7my4bAcqH56pNVbx4JqjLJtdgVd2o",
+        "5NoNU1jcbNJAcBPs9aRAGGAQn4FBBnCbbtjNMFyvQWnuDMz6L1TV2ZV6JgysJHuBmVe62tsjHKrjCpCiUiS97Jpp"
+      ],
+      "slot": 470669629,
+      "splChanges": [],
+      "transactionIndex": 6,
+      "wireBytes": 717,
+      "wireSha256": "5922845145117f9b2a48c1d32804579c50161fe3fac5cc459ff469ff82f8e641"
+    }
+  },
+  "custodyAddresses": {
+    "distribution_escrow": "52BVZnmcPXhRdFP1hM3crkAe2AwRQP6DiGPJFrYYLzUA",
+    "htfp_recipient": "5pukxBoNYTAv5rJTJqNtbjihCWrYwk5ZCCY6Cz7hse8H",
+    "jitosol_mint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
+    "kif_sol_vault": "5LoN2S3w4WJ47xA7z8euNJPMLLCFC62mpUjbjqpY77xC",
+    "manager_fee_account": "8yoigZfzZ1nNaadumY9uPVD118225UYHTDpmjpr2nrSa",
+    "operational_sol_vault": "9NReoGG6kjVwXv2AfLnJfuSat3X6kDvZHxhZmuepdXAq",
+    "pending_jito_vault": "32tyTKoSNFKfjS7uwGAPHjbB1FekoyDvjyren4HdAdr4",
+    "pending_sol_vault": "4mcu75oPHJ2LpZLmN5hKXYt6vDtwFMZuCqzGr4FWbcPv",
+    "piv_authority": "CVgZuhdfTN9LCz9V4ewntBfbGhvimMvhcUYxmoDeQofj",
+    "principal_jito_vault": "Dr9XCJZ3V5vKjvxrB1YoEzqEAjerFT4NwgAGEYB94wqp",
+    "principal_sol_queue": "5KJE77dnnUFQRADexRUJSfJLSLdBfCkCNCFdw9APJYPE",
+    "referrer_token_account": "8yoigZfzZ1nNaadumY9uPVD118225UYHTDpmjpr2nrSa",
+    "reserve_stake": "CzKqc9cs4XpyG6y4peQgk3vBjPyqhktmfqaMuMBCXCqm",
+    "stake_pool": "Jito4APyf642JPZPx3hGc6WWJ8zPKtRbRs4P815Awbb",
+    "stake_pool_program": "SPoo1Ku8WFXoNDMHPsrGSTSG1Y47rzgn41SLUNakuHy",
+    "team_owner_recipient": "DA9QDmRd7WGSSNC1iaqQASG6PmEasd6GLsAdghrYsWEM",
+    "validator_list": "G5N6K3qW86GSkNEpywcbJk42LjEZoshzECFg1LNVjSLa"
+  },
+  "dependencyPrograms": {
+    "CALLER": {
+      "elfSha256": "95d0811d25f9df7d21f230e34ce93fcb37d22a9b4fe1365f07cd339e9ad165f1",
+      "program": "SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf",
+      "programData": "Fy3YMJCvwbAXUgUM5b91ucUVA3jYzwWLHL3MwBqKsh8n"
+    },
+    "POOL": {
+      "elfSha256": "6c0cb7ef5da80a23c3ad85d7fec566f3cc17b815d428daec84bb916441a2a143",
+      "program": "SPoo1Ku8WFXoNDMHPsrGSTSG1Y47rzgn41SLUNakuHy",
+      "programData": "EmiU8AQkB2sswTxVB6aCmsAJftoowZGGDXuytm6X65R3"
+    },
+    "STAKE": {
+      "elfSha256": "3d2d39c596ce8be2d47816b4ee5db9fc759d80fde54b08c930ad0b6daed64c2c",
+      "program": "Stake11111111111111111111111111111111111111",
+      "programData": "6WU8Nxarf9fudRK5atWwjLY4vFaw5UrrWhL88qz7iCMJ"
+    },
+    "TOKEN": {
+      "elfSha256": "8190d3f7ceb6cb7a7a8d8924bff89f9f611e15ce1f806f2b6237f3311a98f697",
+      "program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+      "programData": "3gvYRKWyXRR9xKWe1ZjPhLY5ZJRN7KDB4rFZFGoJfFk2"
+    }
+  },
+  "economicsLamportsAndUnits": {
+    "active": 1,
+    "bitmap": 1,
+    "burn": 3062,
+    "carry": 0,
+    "carryNext": 0,
+    "cash": 4108,
+    "compound": 996,
+    "contribution": 0,
+    "conversion": 0,
+    "cost": 5,
+    "debit": 4113,
+    "dust": 2,
+    "each": 102,
+    "fee": 4,
+    "gap": 4113,
+    "gross": 5111,
+    "hist": 150005110,
+    "liability": 102,
+    "outgoing": 4113,
+    "output": 4108,
+    "payH": 3010,
+    "payK": 102,
+    "payT": 995,
+    "pending": 0,
+    "period": 692,
+    "preContrib": 149999999,
+    "preHwm": 149999999,
+    "remainder": 1,
+    "seq": 0,
+    "settledHwm": 150000998,
+    "spent": 3066,
+    "zero": 0
+  },
+  "functionalTransactions": {
+    "integrate": {
+      "blockTime": 1796001544,
+      "computeUnits": 608184,
+      "feeLamports": 5000,
+      "messageSha256": "8dfb72c6336369656984dbbb5c10c9ebbdea4bd6510c5550c82a7bc246459841",
+      "nativeChanges": {
+        "52BVZnmcPXhRdFP1hM3crkAe2AwRQP6DiGPJFrYYLzUA": {
+          "after": 329600,
+          "before": 329601,
+          "delta": -1
+        },
+        "5KJE77dnnUFQRADexRUJSfJLSLdBfCkCNCFdw9APJYPE": {
+          "after": 329601,
+          "before": 329600,
+          "delta": 1
+        },
+        "GyG1L1eUUpPdawicQdg6cafLBZNGNYLGbWgFud3aEpgb": {
+          "after": 329600,
+          "before": 334600,
+          "delta": -5000
+        }
+      },
+      "operation": "integrate",
+      "publicSigners": [
+        "GyG1L1eUUpPdawicQdg6cafLBZNGNYLGbWgFud3aEpgb"
+      ],
+      "signature": "A7hZAdL4jvo1RNjDDThan5o288bkv4SG3vSp7LHniYVa6K7B6DcgfcyL9ADNiLqw7C2A7ChqWVhy68fDdZcAhDK",
+      "signatures": [
+        "A7hZAdL4jvo1RNjDDThan5o288bkv4SG3vSp7LHniYVa6K7B6DcgfcyL9ADNiLqw7C2A7ChqWVhy68fDdZcAhDK"
+      ],
+      "slot": 470669925,
+      "splChanges": [],
+      "transactionIndex": 0,
+      "wireBytes": 861,
+      "wireSha256": "3547a1c06df13ba5d5454597d7379a30fd21c6359a5ea8d4c2d2af36359ba2ac"
+    },
+    "prepare": {
+      "blockTime": 1796001531,
+      "computeUnits": 664642,
+      "feeLamports": 5000,
+      "messageSha256": "cf95bdceb2f5ce37f7287c4e1d5433fe67c1dccd8768f2539e8c7a34c0910d49",
+      "nativeChanges": {
+        "52BVZnmcPXhRdFP1hM3crkAe2AwRQP6DiGPJFrYYLzUA": {
+          "after": 333708,
+          "before": 329600,
+          "delta": 4108
+        },
+        "CzKqc9cs4XpyG6y4peQgk3vBjPyqhktmfqaMuMBCXCqm": {
+          "after": 4385117079449,
+          "before": 4385117083557,
+          "delta": -4108
+        },
+        "GyG1L1eUUpPdawicQdg6cafLBZNGNYLGbWgFud3aEpgb": {
+          "after": 339600,
+          "before": 344600,
+          "delta": -5000
+        }
+      },
+      "operation": "prepare",
+      "publicSigners": [
+        "GyG1L1eUUpPdawicQdg6cafLBZNGNYLGbWgFud3aEpgb"
+      ],
+      "signature": "5286gUW1FEN6JYEpu2HsTNRB9HR5juxWsmAv6AqqhVgU2u1bBYXmHd6rfNqcyT5BF7cQoyeVL5WSt98hg5mEmmYX",
+      "signatures": [
+        "5286gUW1FEN6JYEpu2HsTNRB9HR5juxWsmAv6AqqhVgU2u1bBYXmHd6rfNqcyT5BF7cQoyeVL5WSt98hg5mEmmYX"
+      ],
+      "slot": 470669864,
+      "splChanges": [
+        {
+          "address": "8yoigZfzZ1nNaadumY9uPVD118225UYHTDpmjpr2nrSa",
+          "after": 73579475924,
+          "before": 73579475920,
+          "delta": 4,
+          "mint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn"
+        },
+        {
+          "address": "Dr9XCJZ3V5vKjvxrB1YoEzqEAjerFT4NwgAGEYB94wqp",
+          "after": 111801254,
+          "before": 111804320,
+          "delta": -3066,
+          "mint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn"
+        }
+      ],
+      "transactionIndex": 8,
+      "wireBytes": 1191,
+      "wireSha256": "736bcca4f314673a1f4daf1f812b750201f3d848954703a94818d40b6917bfa2",
+      "withdrawSolWithSlippage": true
+    },
+    "settle": {
+      "blockTime": 1796001538,
+      "computeUnits": 713556,
+      "feeLamports": 5000,
+      "messageSha256": "65eb65d627207aee1095eea0c77b18b5006805c0a5499aaec72e1bc4471dd81d",
+      "nativeChanges": {
+        "52BVZnmcPXhRdFP1hM3crkAe2AwRQP6DiGPJFrYYLzUA": {
+          "after": 329601,
+          "before": 333708,
+          "delta": -4107
+        },
+        "5LoN2S3w4WJ47xA7z8euNJPMLLCFC62mpUjbjqpY77xC": {
+          "after": 329702,
+          "before": 329600,
+          "delta": 102
+        },
+        "5pukxBoNYTAv5rJTJqNtbjihCWrYwk5ZCCY6Cz7hse8H": {
+          "after": 332610,
+          "before": 329600,
+          "delta": 3010
+        },
+        "DA9QDmRd7WGSSNC1iaqQASG6PmEasd6GLsAdghrYsWEM": {
+          "after": 330595,
+          "before": 329600,
+          "delta": 995
+        },
+        "GyG1L1eUUpPdawicQdg6cafLBZNGNYLGbWgFud3aEpgb": {
+          "after": 334600,
+          "before": 339600,
+          "delta": -5000
+        }
+      },
+      "operation": "settle",
+      "publicSigners": [
+        "GyG1L1eUUpPdawicQdg6cafLBZNGNYLGbWgFud3aEpgb"
+      ],
+      "signature": "3cPcbBFVjSEjfeh7A2thZVHopE7bdFqmencqjGnJzK7mViRyeZmJtY8VqQgk54rxUxtdeF9EgMcY1mzVV1TcT7WQ",
+      "signatures": [
+        "3cPcbBFVjSEjfeh7A2thZVHopE7bdFqmencqjGnJzK7mViRyeZmJtY8VqQgk54rxUxtdeF9EgMcY1mzVV1TcT7WQ"
+      ],
+      "slot": 470669894,
+      "splChanges": [],
+      "transactionIndex": 1,
+      "wireBytes": 1125,
+      "wireSha256": "176e51edc57460bb118ca77b6047d5d2a0b52badc9b75d744df9c07c5f81b88e"
+    }
+  },
+  "genesis": "4uhcVJyU9pJkvQyS88uRDiswHXSCkY3zQawwpjk2NsNY",
+  "governance": {
+    "contextSlot": 470669836,
+    "members": [
+      "5WcsHLcUk2bL5xF1w5q8sEUinQbACiSmMcPQe4XSiTyK",
+      "8BPkx38raxWPb4VtWeBUsQGsSDnnZ6RAtoeuk31mBCQP",
+      "9DkAwCkEZonDU4vRRBq2q18haN5VpNakwcGT65Neaodv",
+      "9J1qLzxFrUwqUBvhCZmC5tEqYdPVPNTypAEVSDPiZwgF",
+      "DSgnaEm496KwGaX5F8jprNXyiR1PKRU1pPzAbq21xLm5",
+      "HesH78TWzCzMFALpo9FR6sij8nKn9UjMcgcMToZbNs8p"
+    ],
+    "multisig": "2fAMcdsTDRbtoGfqhAM5zf4crQFaQFjWPJ5f23UqmeE5",
+    "proposalAccount": "96n9BLQdb3cMtEvAfzepk3FzZcQJLz1CVUrfC6XfSZz6",
+    "proposalDataSha256": "e5a1c13934c33914188f88c1c2bd5e78491e8e094e3cd4ccd7d57b1f9e2c8981",
+    "proposalStatus": "Executed",
+    "publicApprovals": [
+      "5WcsHLcUk2bL5xF1w5q8sEUinQbACiSmMcPQe4XSiTyK",
+      "8BPkx38raxWPb4VtWeBUsQGsSDnnZ6RAtoeuk31mBCQP",
+      "9DkAwCkEZonDU4vRRBq2q18haN5VpNakwcGT65Neaodv",
+      "9J1qLzxFrUwqUBvhCZmC5tEqYdPVPNTypAEVSDPiZwgF"
+    ],
+    "storedTransactionDataSha256": "c2749b06e7e1a6ecd23fcfe42fee7e2c8e94d7f44e6f179f2c743aa9477ca222",
+    "threshold": 4,
+    "transactionIndex": 3,
+    "vault": "7h92e5jpcFZSTqtpyUJzKMfA5jVkG6scaMk7dUKXSsbJ",
+    "vaultTransaction": "FnRjGBXNq1ShUNncMhwBpbxFiiB6DCwNLFp1uiTviBhJ"
+  },
+  "implementationSource": "a58d4d00fac7142379900a231e94e0824a4130bf",
+  "installedElfBytes": 891816,
+  "installedElfSha256": "aa614ccb8b468dd07033892bc36ad8190350b2d1c10e3b7506dcb2cf99110279",
+  "program": "FxJAXiBCyA6HQhA9T5yhihGJsY4WRAW5XPdsMdhhrDR",
+  "programData": "Fr7sxef6YNEbN5k35tV3PCtG6r6CtNRY4MPNFsX2atVZ",
+  "schema": "PIV1-direct-reserve-finalized-v1",
+  "scopeAndActualBudget": {
+    "actualFeesLamports": 4765000,
+    "approvedCapLamports": 2382831075,
+    "campaignComputeUnits": 4337088,
+    "functionalComputeUnits": 1986382,
+    "loaderChunkBytes": 956,
+    "loaderWrites": 933,
+    "operationalFundingLamports": {
+      "payer": 3381000,
+      "writer": 2301526075
+    },
+    "peakFeesAndRentLamports": 2304912075,
+    "protectedAccountsInspected": 19,
+    "protectedPublicAccountDigest": "504a4cb90aef92b48dc05b8e5382bc3c25c3088c098adb784c63e9c4e8de7219",
+    "protectedPublicAccountSnapshots": {
+      "2ZRWKmpbzfo4svVDpNqmWvyJ7xtZQ6QztC2D4XYosRLK": [
+        "FxJAXiBCyA6HQhA9T5yhihGJsY4WRAW5XPdsMdhhrDR",
+        false,
+        545900,
+        "a398a50f2d33903a8da50e83f2725971862da8ab704dfede6b5115dd94f244a8"
+      ],
+      "2mdhXtuPErSe9FNwD1fewfTQN5Epsroz9C5nMzTKLnFo": [
+        "FxJAXiBCyA6HQhA9T5yhihGJsY4WRAW5XPdsMdhhrDR",
+        false,
+        3417025,
+        "f99be88e2d1be90edff2e17b18b23ab3ead4e07bbc6b14dde9b1c6da51fc5ce3"
+      ],
+      "32tyTKoSNFKfjS7uwGAPHjbB1FekoyDvjyren4HdAdr4": [
+        "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        false,
+        754475,
+        "e8264f5634c9bb35497e4b7262f37b6e76b625095f05e27704b7869dffe121e9"
+      ],
+      "4mcu75oPHJ2LpZLmN5hKXYt6vDtwFMZuCqzGr4FWbcPv": [
+        "11111111111111111111111111111111",
+        false,
+        329600,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "52BVZnmcPXhRdFP1hM3crkAe2AwRQP6DiGPJFrYYLzUA": [
+        "11111111111111111111111111111111",
+        false,
+        329600,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "5KJE77dnnUFQRADexRUJSfJLSLdBfCkCNCFdw9APJYPE": [
+        "11111111111111111111111111111111",
+        false,
+        329600,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "5LoN2S3w4WJ47xA7z8euNJPMLLCFC62mpUjbjqpY77xC": [
+        "11111111111111111111111111111111",
+        false,
+        329600,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "5NaR6GHkPhComuJaQ9ERUDa4ZvB3YNFPPucat74h8K6c": [
+        "FxJAXiBCyA6HQhA9T5yhihGJsY4WRAW5XPdsMdhhrDR",
+        false,
+        545900,
+        "5d36c0ca26d2498744504c2fef56e998d1f13abf115b7e45838283cd1fde5844"
+      ],
+      "5pukxBoNYTAv5rJTJqNtbjihCWrYwk5ZCCY6Cz7hse8H": [
+        "11111111111111111111111111111111",
+        false,
+        329600,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "9NReoGG6kjVwXv2AfLnJfuSat3X6kDvZHxhZmuepdXAq": [
+        "11111111111111111111111111111111",
+        false,
+        329600,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "CVgZuhdfTN9LCz9V4ewntBfbGhvimMvhcUYxmoDeQofj": null,
+      "CyDLgfDe6boxE41o9PHZy5GnvFiByp45gDbNtNLKWGxr": [
+        "FxJAXiBCyA6HQhA9T5yhihGJsY4WRAW5XPdsMdhhrDR",
+        false,
+        2940650,
+        "555d1c2969e6c7d395a04f9cbd9dcf52d300e6a523501ae9e2232363f462388a"
+      ],
+      "DA9QDmRd7WGSSNC1iaqQASG6PmEasd6GLsAdghrYsWEM": [
+        "11111111111111111111111111111111",
+        false,
+        329600,
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      ],
+      "Dr9XCJZ3V5vKjvxrB1YoEzqEAjerFT4NwgAGEYB94wqp": [
+        "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        false,
+        754475,
+        "102ac611b00823ee64725f28ff5e8f38a0ed22f17a5535f2c8ce92b7e7b1b91f"
+      ],
+      "Ga5UXy1rksrYx9yyfu7ZQGLfaKNNv6tPVUGYkiQV7GEy": [
+        "FxJAXiBCyA6HQhA9T5yhihGJsY4WRAW5XPdsMdhhrDR",
+        false,
+        545900,
+        "be5588b0855b6a133bdca402fc40f405aa16f63c646adbd829000b3aab4033a6"
+      ],
+      "Ho21W3Z86yB12G75UD4VAfeGsP2LEJkrnc5BWSdVKfWt": [
+        "FxJAXiBCyA6HQhA9T5yhihGJsY4WRAW5XPdsMdhhrDR",
+        false,
+        545900,
+        "508a77cc9cc8b8d655827e0915f0ec2f02e2e0a22b27361d1de408049b7495ac"
+      ],
+      "dr4Bt5tbaVaQtoAT8y2ZFK6YEM9Zq7qRvVtqW1ZYAF9": [
+        "FxJAXiBCyA6HQhA9T5yhihGJsY4WRAW5XPdsMdhhrDR",
+        false,
+        545900,
+        "03d63a4c339899767a34879f918d83c198c7a2b799c4a7cd8ee7f9835eaf808f"
+      ],
+      "j8vL5oLkUMcaeaihtpoy1rMtNhpnjZ8dKXVNMmMER7m": [
+        "FxJAXiBCyA6HQhA9T5yhihGJsY4WRAW5XPdsMdhhrDR",
+        false,
+        545900,
+        "3ac81e9f61df7461d72ab5a97ab24dc962d6557926fb23663fa9b21ee8df6262"
+      ],
+      "taZpxjWGwzDm9nWJH5JWM7EWFfaHK2pJVYA2oZVapgL": [
+        "FxJAXiBCyA6HQhA9T5yhihGJsY4WRAW5XPdsMdhhrDR",
+        false,
+        870350,
+        "77efaafc797b8316aed12c345515eab84052f44e0ea40555b70d77762ee37565"
+      ]
+    },
+    "publicSignatures": 953,
+    "squadsRentLamports": 3296000,
+    "transactionCount": 946,
+    "upgradeAfter": {
+      "buffer": 0,
+      "programData": 2296871675,
+      "programDataRentReclaimed": 195391000,
+      "spill": 2492242075,
+      "writer": 2492571675
+    },
+    "upgradeBefore": {
+      "buffer": 2296851075,
+      "programData": 2492262675,
+      "writer": 329600
+    }
+  },
+  "slotRange": [
+    470657122,
+    470669925
+  ],
+  "v3QualificationSource": "47f236934fcdb2adb23b3ea2e64c9c5ac50ac3d2"
+}

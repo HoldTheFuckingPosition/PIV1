@@ -1,6 +1,8 @@
 # Direct SOL reserve withdrawal for small PIV1 distributions
 
-30 November 2026, Europe/Warsaw. **PROVISIONAL, LOCAL TESTNET CANDIDATE.** The founder selected the replacement route. The founder approved 15 basis points for this public Testnet trial, including the Jito withdrawal fee and integer rounding on the exact historical book debit. The locally tested ELF already enforces this limit.
+**Historical local sBPFv0 qualification.** SIMD-0500 required an sBPFv3 rebuild for the public upgrade. The sBPFv3 qualification and subsequent public result supersede the prospective execution plan below. [Revised build and budget](PIV1_DIRECT_RESERVE_TESTNET.md) · [Finalized public receipts](PIV1_DIRECT_RESERVE_TESTNET_RESULT.md)
+
+30 November 2026, Europe/Warsaw. The founder selected the replacement route. The founder approved 15 basis points for this public Testnet trial, including the Jito withdrawal fee and integer rounding on the exact historical book debit. The locally tested ELF already enforces this limit.
 
 ## Candidate and return points
 
@@ -10,9 +12,9 @@
 | Qualified public V2 ELF | 967,696 bytes, SHA-256 `2ea454e9eac013bab063651c6691bf1cf84fad3e5d3e0b67375f2603e4138109` |
 | Local implementation | `codex/piv1-direct-reserve`, `a58d4d00fac7142379900a231e94e0824a4130bf` |
 | Local stripped ELF | **919,416 bytes**, SHA-256 `859efe8991a1c6e202dbde790aa44df44b7022fb12b280689fa0babe7710ae36`. It fits the installed allocation with 48,280 bytes to spare. |
-| Founder checkout | `/home/jerem/piv1`, branch `codex/piv1-hybrid-liquidity`, HEAD `ecdca44935a157144c441e7ab04072329a8bbd12`. The locally recorded remote-tracking tip was three commits ahead. |
+| Founder checkout | Original checkout, branch `codex/piv1-hybrid-liquidity`, HEAD `ecdca44935a157144c441e7ab04072329a8bbd12`. The locally recorded remote-tracking tip was three commits ahead. |
 | Local WIP return point | `local/return-before-jito-reserve` at `12daf036e1fa4ac8e3b5a7c2de9c14613f9b296a`, tree `5768b98fc3997a7f2acca4fa84719261396ade03` |
-| Local worktree | `/home/jerem/.codex/worktrees/piv1-direct-reserve/piv1` |
+| Local worktree | Isolated `codex/piv1-direct-reserve` checkout |
 
 A temporary Git index captured the 26 modified tracked files and 42 nonignored untracked files. The tracked changes cover repository guidance, delayed withdrawal, accounting, clients, tests and checkpoints. The untracked set comprises 39 repository skill files, two offline client files and one public evidence JSON. Each return-point blob matched the corresponding local file. The founder index had no staged changes. The snapshot excluded ignored files and used filename, file-type and targeted secret-content checks. The original HEAD and protected `3677fee` reference were preserved. The snapshot commit can be checked out separately to recover the work. The local development branch starts directly at the reviewed V2 source. The public evidence-only successor is `1677a16` and the historical merge is `0a46df9`.
 
