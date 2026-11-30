@@ -2,7 +2,7 @@
 
 Permanent guidance only; dated results belong in canonical checkpoints, not this autoload file.
 
-**M4: TECHNICALLY INCOMPLETE / OPEN_UNWAIVED. M5/public: NOT READY / NO LIVE TRIGGER.** Preparation, technical progress and tool access grant no new live authority.
+**M4: WAIVED_BY_FOUNDER - NON_BLOCKING - EXACT_SCOPE_UNVERIFIED. M5 overall readiness: NOT READY. Specific founder-approved Testnet trials retain their recorded scope.** Preparation, technical progress and tool access grant no new live authority.
 
 ## Read before work
 

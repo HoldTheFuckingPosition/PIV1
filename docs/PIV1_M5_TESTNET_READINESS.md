@@ -1,5 +1,9 @@
 # M5 Testnet preparation and readiness register
 
+## Direct reserve trial on isolated V2
+
+M4 is **WAIVED_BY_FOUNDER - NON_BLOCKING - EXACT_SCOPE_UNVERIFIED**. The founder authorized the 15-bps Testnet trial and its bounded budget. The waiver resolves the gate for this trial. Prior evidence and historical reservations retain their original dates and scopes. M5 global readiness remains open and D-114 remains paused. [Trial, local qualification and limits](PIV1_DIRECT_RESERVE_LOCAL.md)
+
 ## D-113 preferred-source qualification — 2026-11-19 UTC
 
 The approved rule is qualified locally for the default and two-feature

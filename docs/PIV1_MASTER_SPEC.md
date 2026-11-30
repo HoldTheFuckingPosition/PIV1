@@ -2,7 +2,7 @@
 
 ## Local direct-reserve prototype for strict V2
 
-For this local Testnet prototype, the founder selects direct reserve withdrawal for a positive distribution shortfall below 1,500,000,000 lamports. Zero stays liquid, equality and larger retain delayed withdrawal. Insufficient reserve leaves the round Idle with its cadence intact. The total fee and rounding limit remains OPEN. Established D-107/D-108 deployment history and frozen receipts keep their original scope. [Prototype rule and evidence](PIV1_DIRECT_RESERVE_LOCAL.md)
+For this local Testnet prototype, the founder selects direct reserve withdrawal for a positive distribution shortfall below 1,500,000,000 lamports. Zero stays liquid, equality and larger retain delayed withdrawal. Insufficient reserve leaves the round Idle with its cadence intact. For the isolated public Testnet trial, the founder approved a maximum all-in cost of 15 bps of the exact historical book debit, including Jito fees and rounding. Established D-107/D-108 deployment history and frozen receipts keep their original scope. [Prototype rule and evidence](PIV1_DIRECT_RESERVE_LOCAL.md)
 
 ## D107/D108 hybrid economics — installed on Testnet under D109
 

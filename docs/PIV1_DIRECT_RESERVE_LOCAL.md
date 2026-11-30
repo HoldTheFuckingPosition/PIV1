@@ -1,6 +1,6 @@
 # Direct SOL reserve withdrawal for small PIV1 distributions
 
-30 November 2026, Europe/Warsaw. **PROVISIONAL, LOCAL TESTNET CANDIDATE.** The founder selected the replacement route. The single economic decision still open is the total cost limit. This report proposes 15 basis points, including the Jito SOL withdrawal fee and integer rounding.
+30 November 2026, Europe/Warsaw. **PROVISIONAL, LOCAL TESTNET CANDIDATE.** The founder selected the replacement route. The founder approved 15 basis points for this public Testnet trial, including the Jito withdrawal fee and integer rounding on the exact historical book debit. The locally tested ELF already enforces this limit.
 
 ## Candidate and return points
 
@@ -54,11 +54,11 @@ Initial runs also exposed three stale test assumptions. Two repricing fixtures p
 
 The prototype admits a fresh withdrawal only when the published fee rate and the measured total book cost are each within **15 bps**. The exact integer inequality is `10,000 × (historical book debit − actual reserve-only SOL credit) ≤ 15 × historical book debit`. The book debit is the difference between the full historical position valued before and after the spent units at one unchanged ratio. SPL rounds its fee in token units upward and floors the SOL redemption. PIV1 spends inside the original gap. It never increases the historical debit to gross up the payment.
 
-At the observed official fee of 10 bps, 15 bps allows 5 bps for quantization. The real Bank result on a 4,113-lamport debit cost 5 lamports, approximately 12.16 bps. A 10-bps total cap would reject that case. At the same public ratio, a 100-lamport debit would credit 99 and cost 1 lamport, exceeding 15 bps. Such dust waits for a safely sized operation. The limit has no absolute lamport exception or caller override. The external network fee belongs to the payer. It is excluded from both protected principal and this reserve-cost calculation. Founder acceptance of this single economic parameter is open.
+At the observed official fee of 10 bps, 15 bps allows 5 bps for quantization. The real Bank result on a 4,113-lamport debit cost 5 lamports, approximately 12.16 bps. A 10-bps total cap would reject that case. At the same public ratio, a 100-lamport debit would credit 99 and cost 1 lamport, exceeding 15 bps. Such dust waits for a safely sized operation. The limit has no absolute lamport exception or caller override. The external network fee belongs to the payer. It is excluded from both protected principal and this reserve-cost calculation. The founder approved this limit for the isolated Testnet trial.
 
 ## Public Testnet trial proposal
 
-**OPEN for separate approval.** The following is an upgrade and one functional trial of the exact ELF above. The public observations describe the already-installed V2. Public execution and public CU of the prototype remain unverified.
+**CONFIRMED founder authority for this isolated Testnet trial.** KW is the confirmed funding source `4WKQg3Sm8bvHS8DBmxoiMMi4Fev4mJU6ZLwGSTg6jDna`. The operational ceiling is 2,382,831,075 Testnet lamports. The following is an upgrade and one functional trial of the exact ELF above. The public observations describe the already-installed V2. Public execution and public CU of the prototype remain unverified.
 
 At finalized slot 470639714, Testnet genesis was `4uhcVJyU9pJkvQyS88uRDiswHXSCkY3zQawwpjk2NsNY`. The executable was `FxJAXiBCyA6HQhA9T5yhihGJsY4WRAW5XPdsMdhhrDR`, with ProgramData `Fr7sxef6YNEbN5k35tV3PCtG6r6CtNRY4MPNFsX2atVZ`. The installed 967,696-byte image matched the qualified V2. Its authority was Squads Vault 0 `7h92e5jpcFZSTqtpyUJzKMfA5jVkG6scaMk7dUKXSsbJ`. Multisig `2fAMcdsTDRbtoGfqhAM5zf4crQFaQFjWPJ5f23UqmeE5` had six members, threshold four and last transaction index two.
 
@@ -89,6 +89,6 @@ The retained dependency comparison matched all three public executable payloads 
 | Fees for at most 975 originals and 982 signatures at 5,000 each, zero CU price | 4,910,000 |
 | **Peak incremental operational debit, before any Buffer refund** | **2,382,831,075** |
 
-At those caps the writer could need up to 2,372,741,075 additional lamports. The governance/functional fee payer could need up to 10,085,000. The optional funding original costs its source at most 5,000. The three functional fees are included in the total. Fresh exact unsigned governance and functional messages, packet sizes, fee quotes and Squads rents must fit these numbers before activation. The public path has not been rehearsed with the candidate installed. No principal-funded transaction fees, new permanent authority, Mainnet action or publication is in this proposal.
+At those caps the writer could need up to 2,372,741,075 additional lamports. The governance/functional fee payer could need up to 10,085,000. The optional funding original costs its source at most 5,000. The three functional fees are included in the total. Fresh exact unsigned governance and functional messages, packet sizes, fee quotes and Squads rents must fit these numbers before activation. The public path has not been rehearsed with the candidate installed. No principal-funded transaction fees, new permanent authority, Mainnet action is in this proposal. The founder authorized GitHub publication of the tested source and sanitized evidence after the public cycle succeeds.
 
-M4 remains **OPEN_UNWAIVED**. The existing D-114 dossier remains separate and platform-paused. M5/public remains **NOT_READY**. Public trial execution and final founder acceptance remain open.
+M4 is **WAIVED_BY_FOUNDER - NON_BLOCKING - EXACT_SCOPE_UNVERIFIED**. The founder waived this gate and its exact technical scope remains unverified. M4 was not rerun. The separate D-114 dossier remains paused. M5 global readiness and final acceptance remain open. The local evidence in this archive predates public trial execution.

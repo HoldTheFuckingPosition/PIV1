@@ -2,7 +2,7 @@
 
 ## Founder-directed local experiment on direct Jito reserve liquidity
 
-CONFIRMED local scope for replacing the small-shortfall DEX route in strict V2. PROVISIONAL total cost limit of 15 bps for the prototype. OPEN founder choice of the public candidate limit and future public trial approval. The original D-108 swap ceiling applies only to previously earned rights on already-open historical rounds. [Local implementation, results and proposed public budget](PIV1_DIRECT_RESERVE_LOCAL.md)
+CONFIRMED local scope for replacing the small-shortfall DEX route in strict V2. CONFIRMED for the isolated Testnet trial: 15 bps maximum total cost including Jito fees and rounding on exact historical book debit. The founder authorized the existing V2 Squads 4/6 upgrade and one genuine eligible withdrawal through integration, within 2,382,831,075 Testnet lamports from the confirmed KW address. Publication of the exact tested code and sanitized receipts follows public success. M4 is WAIVED_BY_FOUNDER - NON_BLOCKING - EXACT_SCOPE_UNVERIFIED. The waiver supplies no missing technical evidence. D-114 remains separate and paused. The original D-108 swap ceiling applies only to previously earned rights on already-open historical rounds. [Local implementation, results and proposed public budget](PIV1_DIRECT_RESERVE_LOCAL.md)
 
 **Project:** HTFP Project  
 **Component:** PIV1 - Perpetual Income Vault 1  
