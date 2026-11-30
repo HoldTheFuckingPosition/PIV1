@@ -54,6 +54,10 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+# Python validation helpers
+__pycache__/
+*.pyc
+
 # Editor, OS, log, and temporary artifacts
 .vscode/
 .idea/

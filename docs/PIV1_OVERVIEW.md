@@ -136,21 +136,6 @@ The principle is not limited to HTFP, JitoSOL or a token reserve. Anyone can des
 
 PIV1 documents one concrete implementation and its trade-offs. It is not a universal deployment template, and another project's choices require their own validation. Using the idea is distinct from copying repository code, whose reuse depends on the applicable license terms.
 
-## 9. Where PIV1 stands
+## Where PIV1 stands
 
-This overview is published while development continues. The repository's **7 November 2026 checkpoint** records deployed Testnet code and successful staking, a liquid-funded distribution, beneficiary settlement, contribution integration and strict partial restaking. **The deployed program's complete delayed-withdrawal lifecycle remains unvalidated on the public cluster.** Those are recorded results, not a new live-chain observation performed for this editorial update.
-
-For current progress, read the [Testnet readiness register](PIV1_M5_TESTNET_READINESS.md). For how the mechanism is implemented and checked, read [PIV1 Technical Architecture and Design Decisions](PIV1_TECHNICAL_ARCHITECTURE.md). The [master specification](PIV1_MASTER_SPEC.md) and [decision register](PIV1_DECISIONS.md) retain the exact rules; this overview is not an audit or a declaration of Mainnet readiness.
-
----
-
-**The idea in one sentence:** Build a principal intended to last, keep it productive, and let its staking rewards support the purpose it was created for.
-
-### Sources and scope
-
-PIV1 rules and the recorded Testnet status are grounded in repository snapshot [`58e1d2f`](https://github.com/HoldTheFuckingPosition/PIV1/tree/58e1d2fbbd8d8ab599bc3f16b553cb36ac7920c0), including its [master specification](https://github.com/HoldTheFuckingPosition/PIV1/blob/58e1d2fbbd8d8ab599bc3f16b553cb36ac7920c0/docs/PIV1_MASTER_SPEC.md), [decisions](https://github.com/HoldTheFuckingPosition/PIV1/blob/58e1d2fbbd8d8ab599bc3f16b553cb36ac7920c0/docs/PIV1_DECISIONS.md) and [recorded results](https://github.com/HoldTheFuckingPosition/PIV1/blob/58e1d2fbbd8d8ab599bc3f16b553cb36ac7920c0/README.md). The founder's 8 November clarification supplies the concept-first explanation and approval to publish during ongoing Testnet validation. No new economic rule or KIF acronym expansion is introduced.
-
-[^jito]: [Jito: token mechanics and rewards](https://www.jito.network/docs/jitosol/faqs/technical-faqs/).
-[^native]: [Solana: native staking](https://solana.com/docs/references/staking).
-[^entry]: [Jito: staking SOL for JitoSOL](https://www.jito.network/docs/jitosol/get-started/stake-sol-for-jitosol-flow/overview/).
-[^staking]: [Solana: staking and inflation](https://solana.com/staking).
+Two distinct Testnet instances have published receipts. The funded instance has evidence for staking and a liquid-funded settlement. The isolated V2 instance has a separate governed genesis and first contribution. Public delayed withdrawal and its downstream settlement remain open. [Release evidence and limitations](QUALIFICATION.md)

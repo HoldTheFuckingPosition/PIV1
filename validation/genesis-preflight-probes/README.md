@@ -3,7 +3,7 @@
 These nonpublishable validation crates are **not production PIV1 or Squads
 artifacts**. Task 2.29 prepares source, host boundary tests and strict offline
 SBF compilation only. Neither SBF probe is loaded, executed, deployed or signed in
-this task. See [the task report](../../docs/TASK_2_29_GENESIS_PREFLIGHT_PROBES.md).
+this task. See [the task report](https://github.com/HoldTheFuckingPosition/PIV1/blob/70ef6ee166efdba937b256ebc4e86a01a5ddb9b7/docs/TASK_2_29_GENESIS_PREFLIGHT_PROBES.md).
 
 `callee` exposes only the unchanged production read-only recipient preflight,
 using the 32/31-account fixture: eight bootstrap roles, fifteen additional target

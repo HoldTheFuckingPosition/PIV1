@@ -10,7 +10,7 @@ Config V2 retains its 1,014-byte allocation. Five independent little-endian `u64
 
 `PIV1RT01` carries an eight-byte selector, one vault-role byte and an exact little-endian `u64` amount. The five ordered accounts are Config, the canonical round, the selected vault, an independent external signer who pays the top-up and the executable System Program. It accepts only the positive live minimum less the stored reserve. The instruction checks economic coverage before transfer, checks both actual balances afterward and writes only the selected technical amount. A covered increase needs no action. A zero, excessive, stale or repeated payment fails. The sponsor earns no refund, payout or other authority.
 
-Strict HWM and principal protection, the D-113 preferred-source exception, the 59% / 19.5% / 19.5% / 2% yield split, heartbeat-only KIF under D-116 and six-guardian four-of-six Squads governance are preserved. The first contribution is externally acquired official JitoSOL under DJ01, integrated atomically through IB01 after Idle V3. In-program SOL conversions keep the strict post-conversion historical book value and HWM floors. [Source decision register](PIV1_DECISIONS.md) · [Top-up](../programs/piv1/src/rent_top_up.rs)
+Strict HWM and principal protection, the D-113 preferred-source exception, the 59% / 19.5% / 19.5% / 2% yield split, heartbeat-only KIF under D-116 and six-guardian four-of-six Squads governance are preserved. The first contribution is externally acquired official JitoSOL under DJ01, integrated atomically through IB01 after Idle V3. In-program SOL conversions keep the strict post-conversion historical book value and HWM floors. [Source decision register](https://github.com/HoldTheFuckingPosition/PIV1/blob/70ef6ee166efdba937b256ebc4e86a01a5ddb9b7/docs/PIV1_DECISIONS.md) · [Top-up](../programs/piv1/src/rent_top_up.rs)
 
 ## Genuine local genesis qualification
 
@@ -49,7 +49,28 @@ The candidate feature list excludes `testnet-initial-principal-rounding`. The ea
 
 The contained [offline V2 client](../validation/rent-v2-client/rent-v2-client.cjs) uses pinned Node v24.19.0, web3.js 1.98.4 from the existing SDK lock, and expects the absolute path of the stripped artifact in `PIV1_V2_ELF`. The old profile CLI and its historical source pins stay in their original locations. The focused tests for this V2 validation package are in [rent-v2-client.test.cjs](../validation/rent-v2-client/rent-v2-client.test.cjs). Packaging only relocated imports, the fixture/source manifest paths and the explicit local artifact path.
 
-The exact [Agave Bank harness source](../validation/genesis-bank-runtime/tests/fresh_rent_v2_genesis.rs) can be selected with `cargo test --manifest-path validation/genesis-bank-runtime/Cargo.toml --locked --offline --test fresh_rent_v2_genesis -- --exact fresh_piv1_v2_genesis` on Rust 1.97.1 with the cached graph. The harness requires explicit `PIV_GENESIS_INPUTS`, its `PIV_GENESIS_INPUTS_SHA256`, the selected `PIV_GENESIS_ELF` and a fresh absent `PIV_GENESIS_BANK_DIR`. The [public capture index](evidence/piv1-rent-v2/public-capture-index.json) records account metadata and exact checksums for the retained public observations. A replay requires the matched historical raw data files. Executables, raw RPC bundles, local signatures and VPS details are excluded from this source package. The original harness was run against the existing locked dependencies. Its new Cargo entry points to the same harness and versions, using dependency packages already present in the lock.
+### Replay the Config V2 genesis
+
+This local Agave Bank 4.2.0 test runs governed initialization, round migrations and an official-JitoSOL contribution against the November 22 Config V2 binary. It checks the protected opening balance, zero opening yield and rollback. The historical opening balance in the local test differs from the amount contributed on Testnet. The harness generates its own local signers and sends no public transactions. [Test source](../validation/genesis-bank-runtime/tests/fresh_rent_v2_genesis.rs) · [Historical results](evidence/piv1-rent-v2/qualification-summary.json) · [Testnet receipts](PIV1_2026_11_22_ISOLATED_TESTNET_V2.md)
+
+Build the stripped V2 ELF using the locked profile above. Its SHA-256 must be `2ea454e9eac013bab063651c6691bf1cf84fad3e5d3e0b67375f2603e4138109`. Open a fresh shell for the host build, using Rust 1.97.1 and Python 3.9 or later. From the repository root, run the following commands, supplying the path to your rebuilt ELF on the final line.
+
+```sh
+cargo fetch --locked --manifest-path validation/genesis-bank-runtime/Cargo.toml
+python3 validation/replay-v2-genesis.py --prepare-only
+python3 validation/replay-v2-genesis.py --offline --elf /path/to/piv1-rent-v2.so
+```
+
+Seven historical public account snapshots are included. Preparation downloads eight program account files from the official Solana Testnet RPC, checks their sizes and SHA-256 digests, and caches them in `target/v2-genesis-programs/`. The replay uses the pinned account metadata and the exact published index. It builds the host test with the locked dependencies and runs it in a temporary directory. Use `--cache DIRECTORY` with either command to store or reuse the verified files elsewhere. A changed file stops the replay. [Public capture index](evidence/piv1-rent-v2/public-capture-index.json)
+
+If a subsequent upgrade changes any program account, use an empty cache and recover the historical bytes explicitly. This command reads public release files and the original finalized blocks.
+
+```sh
+python3 validation/replay-v2-genesis.py --prepare-only --historical --cache target/v2-genesis-history
+python3 validation/replay-v2-genesis.py --elf /path/to/piv1-rent-v2.so --offline --cache target/v2-genesis-history
+```
+
+The pinned Agave fixtures supply native Stake 5.1.0 and p-token 1.0.0. SPL Stake Pool 2.2.0 supplies the Jito pool executable, followed by the original allocation's zero-filled suffix. The helper reconstructs the 980,096-byte Squads V4 image from 969 Loader writes and checks the finalized upgrade in slot 358490324. It verifies all account files against the original capture digests. This path requires the release assets and 19 finalized blocks to remain accessible. Keep a verified cache for offline use. The Squads receipt binds the installed bytes. The exact source revision of that Testnet executable has not been established. [Agave fixtures](https://github.com/anza-xyz/agave/tree/ac82b5d438b0c2303dc7169f52c748977713a111/program-binaries/src/programs) · [SPL Stake Pool release](https://github.com/solana-program/stake-pool/releases/tag/program%40v2.2.0) · [Squads Testnet upgrade](https://explorer.solana.com/tx/4Qusm9mdYeKTANEbekSoXVvvuuJ12iPZTAHNTojQ3uwrVZyYAiyH4KzeVryMrzAxZXjrQvNV7uxPfrx1b2t7kgru?cluster=testnet)
 
 ## Open gates
 

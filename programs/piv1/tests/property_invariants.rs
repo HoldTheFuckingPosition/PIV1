@@ -1185,6 +1185,9 @@ fn randomized_model_based_instruction_orderings_preserve_lifecycle_invariants() 
                     };
                     let opened_target = match input.funding {
                         DistributionFunding::Liquid { .. } => 0,
+                        DistributionFunding::Swap { .. } => {
+                            panic!("liquid/delayed fixture generated a swap: {context}")
+                        }
                         DistributionFunding::Withdrawal {
                             fixed_jitosol_target_units,
                             ..

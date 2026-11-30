@@ -4,9 +4,9 @@
   "private": true,
   "scripts": {
     "check": "tsc --noEmit",
-    "inspect:testnet": "tsx scripts/inspect-topology.ts testnet /home/jerem/.local/share/piv1/task-0.4-jito/topology-testnet.json",
-    "inspect:devnet": "tsx scripts/inspect-topology.ts devnet /home/jerem/.local/share/piv1/task-0.4-jito/topology-devnet.json",
-    "inspect:mainnet-readonly": "tsx scripts/inspect-topology.ts mainnet-beta /home/jerem/.local/share/piv1/task-0.4-jito/topology-mainnet-readonly.json",
+    "inspect:testnet": "tsx scripts/inspect-topology.ts testnet \"$HOME\"/.local/share/piv1/task-0.4-jito/topology-testnet.json",
+    "inspect:devnet": "tsx scripts/inspect-topology.ts devnet \"$HOME\"/.local/share/piv1/task-0.4-jito/topology-devnet.json",
+    "inspect:mainnet-readonly": "tsx scripts/inspect-topology.ts mainnet-beta \"$HOME\"/.local/share/piv1/task-0.4-jito/topology-mainnet-readonly.json",
     "test:client": "tsx tests/client-validation.ts",
     "test:local-adversarial": "tsx tests/local-adversarial.ts",
     "test:local-stale": "tsx tests/local-adversarial.ts stale-only",

@@ -11,7 +11,7 @@ Delayed withdrawal preserves one frozen round with separately attributed legs.
 Four approvals from the six current Squads members govern upgrades and the bounded
 governed recovery action. The protected principal, pending contributions, escrow,
 operating rent and earned KIF have separate obligations. [Architecture](PIV1_TECHNICAL_ARCHITECTURE.md) ·
-[Specification](PIV1_MASTER_SPEC.md) · [Decisions](PIV1_DECISIONS.md)
+[Specification](PIV1_MASTER_SPEC.md) · [Decisions](https://github.com/HoldTheFuckingPosition/PIV1/blob/70ef6ee166efdba937b256ebc4e86a01a5ddb9b7/docs/PIV1_DECISIONS.md)
 
 ## Source and artifact identities
 
@@ -27,7 +27,7 @@ The installed release preserved Idle V3 and the protected accounts. Its Loader p
 has 6,048 zero bytes after the ELF. D-113 retains the instruction bytes and persisted
 layouts. When its precise rule applies, the first leg appends one read-only,
 nonsigner alternate Stake witness. The continuation uses a separate ordinary
-initiation with refreshed accounts and pool state. [D-113 rule](PIV1_PROVISIONAL_PREFERRED_PARTITION.md) ·
+initiation with refreshed accounts and pool state. [D-113 rule](https://github.com/HoldTheFuckingPosition/PIV1/blob/70ef6ee166efdba937b256ebc4e86a01a5ddb9b7/docs/PIV1_PROVISIONAL_PREFERRED_PARTITION.md) ·
 [Client format](../clients/cli/README.md)
 
 ## Reproduce the reviewed builds
@@ -97,10 +97,10 @@ periods. Same-period repetition changes no entitlement. A completed snapshot
 retains its eligibility. Squads votes grant no KIF activity. Proposals are for
 genuine governance actions and no monthly vote is required. D-116 supersedes
 D-115's vote-credit requirement. The earlier unsigned combined client experiment
-retains its historical scope and stays outside this release. [Decision](PIV1_DECISIONS.md#d-116--confirmed--heartbeat-only-kif-and-six-member-governance-participation) ·
+retains its historical scope and stays outside this release. [Decision](https://github.com/HoldTheFuckingPosition/PIV1/blob/70ef6ee166efdba937b256ebc4e86a01a5ddb9b7/docs/PIV1_DECISIONS.md#d-116--confirmed--heartbeat-only-kif-and-six-member-governance-participation) ·
 [Heartbeat implementation](../programs/piv1/src/guardian_operations.rs#L89-L114) ·
 [Heartbeat regressions](../programs/piv1/tests/guardian_operations.rs) ·
-[D-084 finalized Testnet heartbeat](PIV1_PILOT_STATE.md#d084-paused-initialization-and-heartbeat-finalized--2026-10-30)
+[D-084 finalized Testnet heartbeat](https://github.com/HoldTheFuckingPosition/PIV1/blob/70ef6ee166efdba937b256ebc4e86a01a5ddb9b7/docs/PIV1_PILOT_STATE.md#d084-paused-initialization-and-heartbeat-finalized--2026-10-30)
 
 The existing isolated `claim_kif` path pays the recorded guardian signer,
 including during global pause. It authenticates the historical reward PDA,
@@ -110,8 +110,8 @@ Testnet claim paid exactly 4,688 lamports to the entitled signer with the vault
 rent preserved. The retained claim refusals and local runtime evidence cover
 the cases documented in their respective profiles. [Claim authentication](../programs/piv1/src/kif_claim_accounts.rs#L48-L111) ·
 [Claim execution](../programs/piv1/src/kif_claim_execution.rs#L83-L155) ·
-[D-110 receipt and reconciliation](PIV1_DECISIONS.md#d-110--confirmed--one-standalone-earned-testnet-kif-claim) ·
-[Public refusal simulations](PIV1_KIF_REFUSAL_SIMULATIONS.public.json)
+[D-110 receipt and reconciliation](https://github.com/HoldTheFuckingPosition/PIV1/blob/70ef6ee166efdba937b256ebc4e86a01a5ddb9b7/docs/PIV1_DECISIONS.md#d-110--confirmed--one-standalone-earned-testnet-kif-claim) ·
+[Public refusal simulations](https://github.com/HoldTheFuckingPosition/PIV1/blob/70ef6ee166efdba937b256ebc4e86a01a5ddb9b7/docs/PIV1_KIF_REFUSAL_SIMULATIONS.public.json)
 
 The first-release KIF policy reuses the existing program, accounts and allocation
 rules. Release qualification still binds the selected executable and accounts.
@@ -129,8 +129,8 @@ rounding concession. A future production release must keep
 `testnet-initial-principal-rounding` disabled and explicitly record how it enables
 the reviewed bounded recovery path. The recovery-only feature combination identifies
 the current source path to qualify. Its release artifact and supported initial state
-are still open. [Production requirement](PIV1_DECISIONS.md#d-114--confirmed--bounded-governed-recovery-required-for-production-admission) ·
-[Feature definitions](../programs/piv1/Cargo.toml) · [Recovery implementation](PIV1_BOUNDED_RECOVERY_IMPLEMENTATION.md)
+are still open. [Production requirement](https://github.com/HoldTheFuckingPosition/PIV1/blob/70ef6ee166efdba937b256ebc4e86a01a5ddb9b7/docs/PIV1_DECISIONS.md#d-114--confirmed--bounded-governed-recovery-required-for-production-admission) ·
+[Feature definitions](../programs/piv1/Cargo.toml) · [Recovery implementation](https://github.com/HoldTheFuckingPosition/PIV1/blob/70ef6ee166efdba937b256ebc4e86a01a5ddb9b7/docs/PIV1_BOUNDED_RECOVERY_IMPLEMENTATION.md)
 
 Recovery collection is permissionless for already initiated canonical inactive legs.
 It returns original operational rent, keeps ambiguous excess out of outgoing NET and
@@ -167,4 +167,4 @@ Public delayed withdrawal still requires natural eligibility, current authentica
 pool and stake, and operating funds. Production also needs its own authenticated
 dependency and recipient tuple. The installed Testnet deployment and local D-113
 qualification leave M4 `OPEN_UNWAIVED` and M5/public `NOT_READY`.
-[Pilot state](PIV1_PILOT_STATE.md) · [Readiness register](PIV1_M5_TESTNET_READINESS.md)
+[Pilot state](https://github.com/HoldTheFuckingPosition/PIV1/blob/70ef6ee166efdba937b256ebc4e86a01a5ddb9b7/docs/PIV1_PILOT_STATE.md) · [Readiness register](https://github.com/HoldTheFuckingPosition/PIV1/blob/70ef6ee166efdba937b256ebc4e86a01a5ddb9b7/docs/PIV1_M5_TESTNET_READINESS.md)

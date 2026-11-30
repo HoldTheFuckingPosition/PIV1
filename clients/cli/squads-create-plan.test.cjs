@@ -9,7 +9,7 @@ const CONFIG='BSTq9w3kZwNwpBXJEvTZz2G9ZTNyKBvoSeXMvwb4cNZr',GENESIS='4uhcVJyU9pJ
 const derive=seeds=>{const [k,bump]=PublicKey.findProgramAddressSync(seeds,new PublicKey(SQUADS));return {address:k.toBase58(),bump};};
 function fixture({unknownFee=false,actual=false}={}){
   const m=copy(p.TEMPLATE);m.guardians=[5,2,0,4,1,3].map(i=>POINTS[i]);m.createKey=POINTS[0];m.payer=POINTS[7];
-  if(actual){const inventory=JSON.parse(fs.readFileSync(path.join(__dirname,'../../docs/PIV1_TESTNET_IDENTITY_SETUP.json'),'utf8'));
+  if(actual){const inventory=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/historical-initializer.json'),'utf8'));
     m.guardians=Array.from({length:6},(_,i)=>inventory.keys.find(k=>k.role===`guardian-${i}`).publicKey);m.createKey=m.guardians[0];m.payer=inventory.keys.find(k=>k.role==='payer').publicKey;}
   m.profile={threshold:4,memberPermissionsMask:7,configAuthority:'none',timeLockSeconds:0,rentCollector:'none',memo:'none'};
   Object.assign(m.observations,{programConfig:CONFIG,treasury:POINTS[9],creationFeeLamports:'0',rent330Lamports:'2326640',networkFeeLamports:unknownFee?null:'10000',slot:'9007199254740993',observedAtUtc:'2026-10-19T00:00:00.000Z'});

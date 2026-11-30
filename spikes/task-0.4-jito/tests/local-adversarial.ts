@@ -1,3 +1,4 @@
+import { homedir } from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -29,7 +30,7 @@ import {
   WITHDRAWAL_STAKE_SEED,
 } from '../scripts/constants.js';
 
-const STATE_DIR = '/home/jerem/.local/share/piv1/task-0.4-jito';
+const STATE_DIR = path.join(homedir(), '.local', 'share', 'piv1', 'task-0.4-jito');
 const FEE_PAYER_PATH = path.join(STATE_DIR, 'testnet-fee-payer.json');
 const OUTPUT_PATH = path.join(STATE_DIR, 'local-adversarial.json');
 const STALE_OUTPUT_PATH = path.join(STATE_DIR, 'local-stale-pool.json');
