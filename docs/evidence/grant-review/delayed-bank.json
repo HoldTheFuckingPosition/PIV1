@@ -1,0 +1,149 @@
+{
+  "scope": "CONFIRMED local Agave 4.2.0 Bank, exact installed Testnet ELF, FullVerification transactions. Public delayed-cycle execution remains open.",
+  "test": "direct_reserve::grant_delayed::exact_threshold_delayed_to_idle",
+  "sourceSha256": "160cb7f3a67e21d595cc69eada688ab2927e011e3929f22cf82edb3027909a54",
+  "command": "python3 validation/grant-review/replay-bank.py delayed",
+  "images": {
+    "PIV": {
+      "program": "FxJAXiBCyA6HQhA9T5yhihGJsY4WRAW5XPdsMdhhrDR",
+      "bytes": 891816,
+      "sha256": "aa614ccb8b468dd07033892bc36ad8190350b2d1c10e3b7506dcb2cf99110279"
+    },
+    "CALLER": {
+      "program": "SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf",
+      "bytes": 980096,
+      "sha256": "95d0811d25f9df7d21f230e34ce93fcb37d22a9b4fe1365f07cd339e9ad165f1"
+    },
+    "TOKEN": {
+      "program": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+      "bytes": 108600,
+      "sha256": "8190d3f7ceb6cb7a7a8d8924bff89f9f611e15ce1f806f2b6237f3311a98f697"
+    },
+    "POOL": {
+      "program": "SPoo1Ku8WFXoNDMHPsrGSTSG1Y47rzgn41SLUNakuHy",
+      "bytes": 1106080,
+      "sha256": "6c0cb7ef5da80a23c3ad85d7fec566f3cc17b815d428daec84bb916441a2a143"
+    },
+    "STAKE": {
+      "program": "Stake11111111111111111111111111111111111111",
+      "bytes": 212056,
+      "sha256": "3d2d39c596ce8be2d47816b4ee5db9fc759d80fde54b08c930ad0b6daed64c2c"
+    }
+  },
+  "syntheticInputs": [
+    "Genesis cap table and balances, including 100 JitoSOL acquired for 148 SOL, custody at a later 1.50 SOL mark, 0.11 pending SOL and 10 million lamports for operations.",
+    "Validator list (10,000-row capacity, two populated rows), historic pool backing and supply, prior KIF of 1,234 with one active guardian, genesis PDA state, native rent schedule, clock, address lookup table and locally generated fee payers. All mutations following genesis come from signed transactions or Agave epoch progression."
+  ],
+  "actualRuntimeEffects": [
+    "At exactly 1.5 SOL, direct preparation returned 6074 without economic changes. Delayed preparation froze the target at one JitoSOL.",
+    "The authentic stake-pool, Stake and Token executables withdrew and deactivated one delegated stake, burned one JitoSOL under the PIV authority, and enforced the cooldown.",
+    "Stake collection tried in epoch 1 and retained custody on failure. The full withdrawal in epoch 2 returned the temporary rents and closed both temporary accounts. PIV1 then settled, recognized the full pending contribution, and returned to Idle."
+  ],
+  "result": {
+    "beginEpoch": 0,
+    "collectedEpoch": 2,
+    "collectedStake": 1500000000,
+    "compound": 390000000,
+    "debitedJitoUnits": 1000000000,
+    "externalFees": 45000,
+    "finalContributions": 148110000000,
+    "finalHistoricalJitoUnits": 99000000000,
+    "finalHwm": 148500000000,
+    "finalKifLiability": 40001234,
+    "finalPhase": "Idle",
+    "initialContributions": 148000000000,
+    "initialGrossYield": 2000000000,
+    "initialHistoricalJitoUnits": 100000000000,
+    "initialHwm": 148000000000,
+    "initialValueLamports": 150000000000,
+    "kifCredit": 40000000,
+    "kifPrior": 1234,
+    "metadataRentRestored": 2721360,
+    "paidHtfp": 1180000000,
+    "paidTeam": 390000000,
+    "pendingSolRecognized": 110000000,
+    "poolSupply": 1000000000000,
+    "poolTotal": 1500000000000,
+    "shortfall": 1500000000,
+    "stakeRentRestored": 2282880,
+    "transactions": [
+      {
+        "cu": 128912,
+        "epoch": 0,
+        "fee": 5000,
+        "name": "threshold-direct",
+        "status": "Err(InstructionError(3, Custom(6074)))"
+      },
+      {
+        "cu": 1046838,
+        "epoch": 0,
+        "fee": 5000,
+        "name": "prepare-delayed",
+        "status": "Ok(())"
+      },
+      {
+        "cu": 442208,
+        "epoch": 0,
+        "fee": 5000,
+        "name": "withdraw-and-deactivate",
+        "status": "Ok(())"
+      },
+      {
+        "cu": 26629,
+        "epoch": 1,
+        "fee": 5000,
+        "name": "update-validator-list-and-pool",
+        "status": "Ok(())"
+      },
+      {
+        "cu": 629344,
+        "epoch": 1,
+        "fee": 5000,
+        "name": "collect",
+        "status": "Err(InstructionError(3, InsufficientFunds))"
+      },
+      {
+        "cu": 26629,
+        "epoch": 2,
+        "fee": 5000,
+        "name": "update-validator-list-and-pool",
+        "status": "Ok(())"
+      },
+      {
+        "cu": 728744,
+        "epoch": 2,
+        "fee": 5000,
+        "name": "collect",
+        "status": "Ok(())"
+      },
+      {
+        "cu": 726335,
+        "epoch": 2,
+        "fee": 5000,
+        "name": "settle",
+        "status": "Ok(())"
+      },
+      {
+        "cu": 590879,
+        "epoch": 2,
+        "fee": 5000,
+        "name": "integrate",
+        "status": "Ok(())"
+      }
+    ],
+    "successfulPivInstructionsCU": 3535004,
+    "successfulPoolMaintenanceCU": 53258,
+    "totalTestCUIncludingExpectedRefusals": 4346518
+  },
+  "bankBuild": {
+    "toolchain": "Rust 1.97.1",
+    "runtime": "solana-runtime 4.2.0",
+    "features": [
+      "strict-reserve-sbpfv3"
+    ],
+    "lockfileSha256": "d4095668b4aecc28d714cdb627566af83d8115d5c7199a07f5b3a5091d60a912",
+    "freshTargetDirectory": true,
+    "command": "python3 validation/grant-review/replay-bank.py all",
+    "passedTests": 4
+  }
+}

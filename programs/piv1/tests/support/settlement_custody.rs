@@ -22,6 +22,7 @@ impl Fixture {
             let b = w.inner.guardian_start;
             for i in 0..6 {
                 let mut reward = w.inner.rewards[i]; reward.last_active_period = if bitmap & (1 << i) != 0 { Some(0) } else { None };
+                w.inner.rewards[i] = reward;
                 w.inner.base.custody.accounts[b + 1 + i].data = envelope(&reward, GUARDIAN_REWARD_DISCRIMINATOR, GuardianReward::SPACE);
             }
             let rewards = w.inner.base.custody.accounts[b + 1..b + 7].to_vec();

@@ -1,0 +1,258 @@
+{
+  "hostToolchain": "Rust 1.97.1",
+  "workspace": {
+    "profile": "No default features. piv1/testnet-bounded-recovery and piv1/testnet-direct-reserve-prototype.",
+    "command": "cargo +1.97.1 test --locked --offline -j1 --workspace --no-default-features --features piv1/testnet-bounded-recovery,piv1/testnet-direct-reserve-prototype --no-fail-fast",
+    "passed": 660,
+    "failed": 0,
+    "ignored": 0,
+    "targets": [
+      {
+        "target": "unittests src/lib.rs",
+        "passed": 56
+      },
+      {
+        "target": "tests/account_authentication.rs",
+        "passed": 23
+      },
+      {
+        "target": "tests/contribution_execution.rs",
+        "passed": 9
+      },
+      {
+        "target": "tests/contribution_pending.rs",
+        "passed": 9
+      },
+      {
+        "target": "tests/distribution_preparation_execution.rs",
+        "passed": 10
+      },
+      {
+        "target": "tests/economic_normalization.rs",
+        "passed": 10
+      },
+      {
+        "target": "tests/genesis_allocation.rs",
+        "passed": 12
+      },
+      {
+        "target": "tests/genesis_initialization.rs",
+        "passed": 27
+      },
+      {
+        "target": "tests/genesis_instruction.rs",
+        "passed": 5
+      },
+      {
+        "target": "tests/genesis_model.rs",
+        "passed": 12
+      },
+      {
+        "target": "tests/genesis_preflight.rs",
+        "passed": 11
+      },
+      {
+        "target": "tests/genesis_recipients.rs",
+        "passed": 8
+      },
+      {
+        "target": "tests/guardian_clock_authentication.rs",
+        "passed": 24
+      },
+      {
+        "target": "tests/guardian_operations.rs",
+        "passed": 10
+      },
+      {
+        "target": "tests/guardian_set_operations.rs",
+        "passed": 13
+      },
+      {
+        "target": "tests/hybrid_liquidity.rs",
+        "passed": 6
+      },
+      {
+        "target": "tests/illegal_transitions.rs",
+        "passed": 20
+      },
+      {
+        "target": "tests/initial_bootstrap.rs",
+        "passed": 18
+      },
+      {
+        "target": "tests/initial_bootstrap_execution.rs",
+        "passed": 10
+      },
+      {
+        "target": "tests/isolated_kif_claims.rs",
+        "passed": 25
+      },
+      {
+        "target": "tests/jito_identity.rs",
+        "passed": 9
+      },
+      {
+        "target": "tests/kif_claim_execution.rs",
+        "passed": 24
+      },
+      {
+        "target": "tests/kif_claim_instruction.rs",
+        "passed": 17
+      },
+      {
+        "target": "tests/legal_lifecycle.rs",
+        "passed": 11
+      },
+      {
+        "target": "tests/pending_integration_execution.rs",
+        "passed": 10
+      },
+      {
+        "target": "tests/pending_reconciliation.rs",
+        "passed": 10
+      },
+      {
+        "target": "tests/permanent_storage.rs",
+        "passed": 3
+      },
+      {
+        "target": "tests/principal_deposit_execution.rs",
+        "passed": 12
+      },
+      {
+        "target": "tests/principal_sol_deposit.rs",
+        "passed": 22
+      },
+      {
+        "target": "tests/property_invariants.rs",
+        "passed": 12
+      },
+      {
+        "target": "tests/recipient_operations.rs",
+        "passed": 10
+      },
+      {
+        "target": "tests/recovery_execution.rs",
+        "passed": 10
+      },
+      {
+        "target": "tests/settlement_execution.rs",
+        "passed": 14
+      },
+      {
+        "target": "tests/squads_authentication.rs",
+        "passed": 14
+      },
+      {
+        "target": "tests/squads_bootstrap.rs",
+        "passed": 9
+      },
+      {
+        "target": "tests/squads_execution.rs",
+        "passed": 20
+      },
+      {
+        "target": "tests/stake_pool_adapter.rs",
+        "passed": 24
+      },
+      {
+        "target": "tests/state_persistence.rs",
+        "passed": 21
+      },
+      {
+        "target": "tests/vault_reconciliation.rs",
+        "passed": 22
+      },
+      {
+        "target": "tests/withdrawal_finalization_execution.rs",
+        "passed": 10
+      },
+      {
+        "target": "tests/withdrawal_leg_execution.rs",
+        "passed": 10
+      },
+      {
+        "target": "tests/withdrawal_preparation_execution.rs",
+        "passed": 12
+      },
+      {
+        "target": "unittests src/lib.rs",
+        "passed": 32
+      },
+      {
+        "target": "tests/property_tests.rs",
+        "passed": 3
+      },
+      {
+        "target": "Doc-tests piv1",
+        "passed": 0
+      },
+      {
+        "target": "Doc-tests piv1_math",
+        "passed": 1
+      }
+    ]
+  },
+  "model": {
+    "seeds": 192,
+    "actionsPerSeed": 128,
+    "actions": 24576,
+    "actualCounters": "direct_cost_refusals=2, direct(open/settle/integrate)=85/41/40, opens=304, legs=171, finalizations=129, settlements=126, completions=118, rejected=21543, recovery_entries=120, out_of_order_finalizations=5, paused_categories=[2608, 861, 833, 1679, 869, 828, 862]"
+  },
+  "additionalNoDefaultFeatureTests": [
+    {
+      "target": "tests/property_invariants.rs",
+      "passed": 12
+    },
+    {
+      "target": "tests/settlement_execution.rs",
+      "passed": 14
+    },
+    {
+      "target": "tests/withdrawal_preparation_execution.rs",
+      "passed": 12
+    }
+  ],
+  "clientNode": "24.19.0",
+  "candidateReserveClient": {
+    "command": "node --test clients/cli/hybrid-instructions.test.cjs",
+    "tests": 6,
+    "pass": 6,
+    "fail": 0,
+    "skipped": 0
+  },
+  "mixedHistoricalClientsOnCurrentSource": {
+    "tests": 44,
+    "pass": 35,
+    "fail": 9,
+    "skipped": 0,
+    "observed": "Seven historical CLI entry point/source-binding checks and two sealed rent-V2 checks failed on current source. The matching 967,696-byte ELF was supplied on the second run. See version-specific reruns below."
+  },
+  "historicalClientReruns": [
+    {
+      "sourceCommit": "52366a31bd7d0ca508d5bb4949795f0385babf31",
+      "command": "node --test clients/cli/initializer-plan.test.cjs clients/cli/guardian-kif-plan.test.cjs clients/cli/distribution-plan.test.cjs",
+      "tests": 25,
+      "pass": 25,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "sourceCommit": "d32727271d25b0cc79e0eb86bdba10491a47293a",
+      "command": "node --test clients/cli/withdrawal-plan.test.cjs clients/cli/withdrawal-source-selection.test.cjs",
+      "tests": 16,
+      "pass": 16,
+      "fail": 0,
+      "skipped": 0
+    },
+    {
+      "sourceCommit": "c7914950242ac07927eed38a5e1dc3cf2e5f13a8",
+      "command": "node --test validation/rent-v2-client/rent-v2-client.test.cjs",
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "skipped": 0,
+      "requiredEnvironment": "PIV1_V2_ELF must be an absolute path to the original 967,696-byte ELF with SHA-256 2ea454e9eac013bab063651c6691bf1cf84fad3e5d3e0b67375f2603e4138109."
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "genesis": "4uhcVJyU9pJkvQyS88uRDiswHXSCkY3zQawwpjk2NsNY",
+  "endpoint": "https://api.testnet.solana.com",
+  "finalizedSlot": 470687433,
+  "clockUtc": "2026-11-30T02:22:04.000Z",
+  "epoch": "1102",
+  "program": "FxJAXiBCyA6HQhA9T5yhihGJsY4WRAW5XPdsMdhhrDR",
+  "programData": "Fr7sxef6YNEbN5k35tV3PCtG6r6CtNRY4MPNFsX2atVZ",
+  "elfSha256": "aa614ccb8b468dd07033892bc36ad8190350b2d1c10e3b7506dcb2cf99110279",
+  "kwPublicKey": "4WKQg3Sm8bvHS8DBmxoiMMi4Fev4mJU6ZLwGSTg6jDna",
+  "kwBalanceLamports": "383316914740",
+  "pool": {
+    "address": "Jito4APyf642JPZPx3hGc6WWJ8zPKtRbRs4P815Awbb",
+    "mint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
+    "totalLamports": "4475028626713",
+    "recordedUnits": "3335403241775",
+    "actualMintUnits": "3335403241775",
+    "updateEpoch": "1102",
+    "stakeWithdrawalFee": {
+      "numerator": "1",
+      "denominator": "1000"
+    },
+    "solWithdrawalFee": {
+      "numerator": "1",
+      "denominator": "1000"
+    },
+    "reserveLamports": "4385117079449",
+    "listCount": 841,
+    "preferredVote": null,
+    "preferredEntry": null
+  },
+  "vault": {
+    "config": "CyDLgfDe6boxE41o9PHZy5GnvFiByp45gDbNtNLKWGxr",
+    "phase": "Idle",
+    "paused": false,
+    "sequence": "1",
+    "principalUnits": "111801254",
+    "pendingUnits": "0",
+    "protectedHwmLamports": "150000998",
+    "cumulativeContributionsLamports": "149999999",
+    "permanentCompoundLamports": "996",
+    "priorCycleYieldLamports": "0",
+    "historicalValueLamports": "150000998",
+    "eligibleGrossLamports": "0",
+    "outgoingLamports": "0",
+    "pendingSolUsed": "0",
+    "priorYieldUsed": "0",
+    "shortfallLamports": "0",
+    "economicNativeBalances": {
+      "operational_sol_vault": "0",
+      "principal_sol_queue": "1",
+      "pending_sol_vault": "0",
+      "distribution_escrow": "0",
+      "kif_sol_vault": "102"
+    },
+    "minimumCadenceSeconds": "864000",
+    "earliestCadenceUtc": "2026-12-10T01:18:51.000Z",
+    "cadenceRemainingSeconds": "860207",
+    "lastInsufficientAttempt": null
+  },
+  "admission": {
+    "routeThresholdLamports": "1500000000",
+    "minimumGrossForThresholdAtThesePendingAndCarryBalances": "1863354039",
+    "additionalGrossLamports": "1863354039",
+    "stakeMinimumDelegationLamports": 1000000000,
+    "stakeRentLamports": 844600,
+    "legMetadataRentLamports": 1006825,
+    "operationalFundingGapPerFirstLeg": "1851425",
+    "poolCurrent": true,
+    "sourceSelectionAndFullQuoteRequired": true,
+    "thresholdReached": false
+  },
+  "estimate": {
+    "basis": "Simple net annual yield on productive historical capital, no intervening distribution, constant terms; an assumption, not measured APR. Epoch progress is from a separate finalized read.",
+    "alternatives": [
+      {
+        "assumedSimpleNetAnnualYieldPercent": 3,
+        "daysWith200ProductiveSol": 113.3540373725,
+        "productiveSolForOneCadence": 2267.08074745
+      },
+      {
+        "assumedSimpleNetAnnualYieldPercent": 5,
+        "daysWith200ProductiveSol": 68.0124224235,
+        "productiveSolForOneCadence": 1360.24844847
+      },
+      {
+        "assumedSimpleNetAnnualYieldPercent": 7,
+        "daysWith200ProductiveSol": 48.58030173107142,
+        "productiveSolForOneCadence": 971.6060346214285
+      }
+    ],
+    "observedEpochSlotIndex": 147180,
+    "observedSlotsPerEpoch": 432000,
+    "observedEpochContextSlot": 470687436,
+    "previousEpochBoundarySample": [
+      {
+        "slot": 470108256,
+        "blockTimeUtc": "2026-11-28T15:36:56.000Z"
+      },
+      {
+        "slot": 470540256,
+        "blockTimeUtc": "2026-11-29T17:32:20.000Z"
+      }
+    ],
+    "measuredSecondsBetweenThoseBoundaries": 93324,
+    "illustrativeThresholdSplit": {
+      "assumedHistoricalTokenUnits": "149067347719",
+      "bookDebitLamports": "1500000000",
+      "spentTokenUnits": "1118005108",
+      "stakePoolFeeUnits": "1118006",
+      "estimatedNativeStakeBeforeCooldown": "1498499998",
+      "impliedCostBeforeCooldown": "1500002"
+    },
+    "observedFeePerOneSignerMessageLamports": 5000,
+    "singleLegTransactions": 5,
+    "singleLegNetworkFeeEstimateLamports": 25000,
+    "extraTransactionsPerAdditionalLeg": 2
+  }
+}

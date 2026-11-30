@@ -2,6 +2,8 @@
 //! Unsigned entry, synthetic external genesis/governance; no live deployment.
 #[cfg(feature = "strict-reserve-fixture")]
 mod direct_reserve;
+#[cfg(feature = "strict-reserve-sbpfv3")]
+mod grant_recovery;
 mod lifecycle_fixture;
 use lifecycle_fixture::*;
 use serde_json::{json,Value};

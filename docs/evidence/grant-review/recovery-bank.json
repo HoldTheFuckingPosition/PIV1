@@ -1,0 +1,303 @@
+{
+  "scope": "CONFIRMED local Agave Bank execution on the November 30 images, with synthetic incidents. Public D-114 remains suspended.",
+  "source": "validation/genesis-bank-runtime/tests/grant_recovery.rs",
+  "sourceSha256": "048eac5d84eea025b2e7f735c575c4c6bbdf660a011bf75a64306e3a9ac4383e",
+  "command": "python3 validation/grant-review/replay-bank.py recovery",
+  "syntheticInputs": [
+    "Six in-memory local guardian keypairs registered in a synthetic Squads multisig, threshold four, synthetic opening ledger, pool, validator stakes, rent, clock and lookup table.",
+    "Ordinary delayed preparation and first stake assignment ran in an opening Bank. A separate incident genesis represents the first leg already closed with a hypothetical 77-lamport cooldown loss and returned rents. This is the starting input for the recovery test."
+  ],
+  "runtimeAssertions": [
+    "Full signature verification. Genuine Squads buffer, transaction and proposal creation, four separate recorded member approvals, execution and signed CPI into PIV1.",
+    "Before and after the resume instruction, configuration, custody, beneficiaries and guardian rewards compare equal. Only the expected fields in the active round change.",
+    "EscrowFunded settles and integrates. WithdrawalActive resumes initiation and assigns the remaining target."
+  ],
+  "limitations": [
+    "The creation of a loss by a public validator or a slash, independent human operation of six keys, and public execution of D-114 were outside this local test.",
+    "The partial recovery case ends after the remaining stake assignment. Its second cooldown and settlement were not observed in this case."
+  ],
+  "cases": [
+    {
+      "action_sha256": "b456942653823cf0edc607a2092385e53c37374919a490dad95acb94aa502d30",
+      "approved_by": [
+        "4nXyJzMThd6vTfDMYx3htXZzPuba8f51qYTWvmJjF1w6",
+        "5MLbPEEFXneeTKwnDgsjLVfh8ZEAQ1UnXUo5JkkNGfNT",
+        "79K7vZLZooPokKNGemkLw7DVj8u4564QqUktAxduFCSL",
+        "BiLk6RjfZYF5M1UoMLbsiqdApnP5NrMFtcsXw6s5za4c"
+      ],
+      "assigned": 3925000000,
+      "confirmed_votes": 4,
+      "continuation": "idle",
+      "destination": "EscrowFunded",
+      "escrow": 4024999923,
+      "execute_cu": 1125962,
+      "fixed_target": 3925000000,
+      "guardian_public_keys": [
+        "4nXyJzMThd6vTfDMYx3htXZzPuba8f51qYTWvmJjF1w6",
+        "5MLbPEEFXneeTKwnDgsjLVfh8ZEAQ1UnXUo5JkkNGfNT",
+        "79K7vZLZooPokKNGemkLw7DVj8u4564QqUktAxduFCSL",
+        "BiLk6RjfZYF5M1UoMLbsiqdApnP5NrMFtcsXw6s5za4c",
+        "CT2ByepoWF7hir5jdTZzKwK4zKRYnQj5CgH49QVtSrm6",
+        "EcdEWj5yJjf56u1ProPM1iinN1EzHURb55XtCAGHy2qt"
+      ],
+      "members": 6,
+      "metadata_rent": 2721360,
+      "pending": 100000000,
+      "prior_hwm": 14000000000,
+      "program_elf": "aa614ccb8b468dd07033892bc36ad8190350b2d1c10e3b7506dcb2cf99110279",
+      "squads_elf": "95d0811d25f9df7d21f230e34ce93fcb37d22a9b4fe1365f07cd339e9ad165f1",
+      "stake_rent": 2282880,
+      "synthetic_loss": 77,
+      "threshold": 4,
+      "transactions": [
+        {
+          "cu": 1037803,
+          "fee_lamports": 5000,
+          "local_signature": "5eu5mxvp4vAw9io1HzwB2ge4vfWjQ1EdX6L7B3DGRVRE1ePYcajWM2hZpE5LTris7eiiCWoFvbj2QirgH4sv52c1",
+          "signers": 1,
+          "stage": "prepare",
+          "wire_bytes": 330
+        },
+        {
+          "cu": 442226,
+          "fee_lamports": 5000,
+          "local_signature": "5DwiruE9muENmbiAFn7Aaeb1A6b9Z6d4WpwDduo3wppxX4wvcARQGcZ3MNKHRE22By2qMrGcMVs8JCyBr6wLi5V6",
+          "signers": 1,
+          "stage": "initiate_first",
+          "wire_bytes": 322
+        },
+        {
+          "cu": 16390,
+          "fee_lamports": 10000,
+          "local_signature": "24QNprkWXsfAkPN9DbtZY3Gk3ZULu23WthW5AGSK2GHyocytnCYcsjxxud2z7j5xkPd2x22BWLXaJTgWnvDPqahy",
+          "signers": 2,
+          "stage": "transaction_buffer_create",
+          "wire_bytes": 1145
+        },
+        {
+          "cu": 11059,
+          "fee_lamports": 10000,
+          "local_signature": "2sSgsUJrTJLYhUWVSxLSV3bJrzUWzuzpxE1kJXtmmYcsfSV47vaZdpLW8ivm2cSCky6fYCnT5FGDQ1zdz4ZYiyGc",
+          "signers": 2,
+          "stage": "transaction_buffer_extend",
+          "wire_bytes": 908
+        },
+        {
+          "cu": 65007,
+          "fee_lamports": 10000,
+          "local_signature": "JGJGDWGMrsw9TzseKDVhcMsiBieHNwHKuPZ1QmqXHUDwaA62P8CN52BWp1wXKNTUPGX315GkGNAYxC5cWXYHpVi",
+          "signers": 2,
+          "stage": "vault_transaction_create_from_buffer",
+          "wire_bytes": 420
+        },
+        {
+          "cu": 14972,
+          "fee_lamports": 10000,
+          "local_signature": "4rV2ssNCYgqVN77aEBMYGya6Aed4EjXQTCJeLGAnq9ZKUreUJ7rMduJSoNHw4zcftd76QG5EmDU2usN4jvLDc1HE",
+          "signers": 2,
+          "stage": "proposal_create",
+          "wire_bytes": 382
+        },
+        {
+          "cu": 10232,
+          "fee_lamports": 10000,
+          "local_signature": "3DY1FTE79z9drbjaQegzMjQ7BRaNucSv8GGQaawBfq8CJ2JWKcHHiB6kWpLSBRsayh2GFe5jqG8EihPwsbm9FJ9i",
+          "signers": 2,
+          "stage": "proposal_approve",
+          "wire_bytes": 371
+        },
+        {
+          "cu": 10714,
+          "fee_lamports": 10000,
+          "local_signature": "66ZY73APTamqKq3EBCY2AB1Sz7mvDnQZVqnpagZKmk6iW7itB5oTk2cLrg7wf2nwM9QWhR7XkBhPGrHe3wUFqiGX",
+          "signers": 2,
+          "stage": "proposal_approve",
+          "wire_bytes": 371
+        },
+        {
+          "cu": 11213,
+          "fee_lamports": 10000,
+          "local_signature": "2fGsv5FnBBossrpyaurB4S4Kcb4vGWe5CuihtfhbcRqtiaMWCgSpgwzUJdNxCLtVZp437nK78WbV6xzvFgx5wX5T",
+          "signers": 2,
+          "stage": "proposal_approve",
+          "wire_bytes": 371
+        },
+        {
+          "cu": 11837,
+          "fee_lamports": 10000,
+          "local_signature": "5uGoQ5sZEPNVJmupZr73e1yKeirdQdywSLhXvobSV8hgDgreFp22fmq1Kjj24P76JxTjrqFVhAUyMztkiY86bhrN",
+          "signers": 2,
+          "stage": "proposal_approve",
+          "wire_bytes": 371
+        },
+        {
+          "cu": 1125962,
+          "fee_lamports": 10000,
+          "local_signature": "2RKmNHpLZhdokZHihX9FY9enVZYP4dcx3SHg9xn7UGmXdd4sed2FZQxyWpWr3wKt5juw8Lw36aP9teaEWUPbCKag",
+          "signers": 2,
+          "stage": "execute",
+          "wire_bytes": 435
+        },
+        {
+          "cu": 693439,
+          "fee_lamports": 5000,
+          "local_signature": "2tD5997LxDTH2iFiS4VC3GcNDdnw2xvwMA6mhi685qhY8eCmftrjAnC71PTSaHWN8JaMV1Z8TyBtuBxPF7S8ytCH",
+          "signers": 1,
+          "stage": "settle",
+          "wire_bytes": 324
+        },
+        {
+          "cu": 605918,
+          "fee_lamports": 5000,
+          "local_signature": "2aHEpUK2tzZAuadZLgej7n4YAGNbM9JC22EZkDJcHmJe2CdpHHzJQe34WpJYs5GunD9ABZHVF6kmx169DhGTecnU",
+          "signers": 1,
+          "stage": "integrate",
+          "wire_bytes": 308
+        }
+      ],
+      "transactionFeesLamports": 110000,
+      "settlement": {
+        "compound": 975000000,
+        "contribution": 100000000,
+        "dust": 1,
+        "htfp": 2949999943,
+        "hwm_after": 15075000001,
+        "kif": 99999998,
+        "net": 4024999923,
+        "team": 974999981
+      }
+    },
+    {
+      "action_sha256": "46069b792276ee054d75c0bd9fbb8720c614f523b27928e5f539d975ec49bcd3",
+      "approved_by": [
+        "2fqjtKTXayreRPwyByrFo3fZ5jnTv7rjuCAQKaBTUhJg",
+        "42o2yYby3o3GEhsDz5FXfRuKFbMYdxdmpaH5XjtH4cNS",
+        "Cu7XCMWYpyqGXbwqWPpvLk2z3fcVUxLZ62VkHaJUxdT2",
+        "E5uUgw8qtDg2YiDKzHxHG4vf6gkGnarng7uHkShjmxoW"
+      ],
+      "assigned": 5000000000,
+      "confirmed_votes": 4,
+      "continuation": "next_leg_assigned",
+      "destination": "WithdrawalActive",
+      "escrow": 5099999923,
+      "execute_cu": 1191710,
+      "fixed_target": 7950000000,
+      "guardian_public_keys": [
+        "2fqjtKTXayreRPwyByrFo3fZ5jnTv7rjuCAQKaBTUhJg",
+        "42o2yYby3o3GEhsDz5FXfRuKFbMYdxdmpaH5XjtH4cNS",
+        "Cu7XCMWYpyqGXbwqWPpvLk2z3fcVUxLZ62VkHaJUxdT2",
+        "E5uUgw8qtDg2YiDKzHxHG4vf6gkGnarng7uHkShjmxoW",
+        "F8aP76gKY3W99QpGAZzxeoFoQg4QdzvcNiZ8q6Vj52H8",
+        "HCBaB2LC5tccKKg338QBqoNmgrZ9545pkW4gkER674cs"
+      ],
+      "members": 6,
+      "metadata_rent": 2721360,
+      "pending": 100000000,
+      "prior_hwm": 9000000000,
+      "program_elf": "aa614ccb8b468dd07033892bc36ad8190350b2d1c10e3b7506dcb2cf99110279",
+      "squads_elf": "95d0811d25f9df7d21f230e34ce93fcb37d22a9b4fe1365f07cd339e9ad165f1",
+      "stake_rent": 2282880,
+      "synthetic_loss": 77,
+      "threshold": 4,
+      "transactions": [
+        {
+          "cu": 1045327,
+          "fee_lamports": 5000,
+          "local_signature": "5QGZAumdKY3uTLjooLSjgf7vNGZRUBnXdzKw86k8CiSPXE6NEB6wn4LH8XrWw35KXbzN9YL7e5Y1cy97HESMs5C4",
+          "signers": 1,
+          "stage": "prepare",
+          "wire_bytes": 330
+        },
+        {
+          "cu": 474474,
+          "fee_lamports": 5000,
+          "local_signature": "4vTbiotNvHcuJpZMTnad74s3EDbCH1QtcNhY2zuQpwqpBN4QmzbHrLQz8kap52PceMdDmZLXfX1MRBKgBgiJ7aqb",
+          "signers": 1,
+          "stage": "initiate_first",
+          "wire_bytes": 322
+        },
+        {
+          "cu": 17890,
+          "fee_lamports": 10000,
+          "local_signature": "5vFz5tGZPU4Fm7DtsYJkBQyxK9BGQYYXP4NM9ohsabqBXz61G5ejWe6jsA4VqJuxKNnxZzzTP51SM4vKuRuCaN8n",
+          "signers": 2,
+          "stage": "transaction_buffer_create",
+          "wire_bytes": 1145
+        },
+        {
+          "cu": 12559,
+          "fee_lamports": 10000,
+          "local_signature": "Jh2w73EtuQd8DXA5T6xYbUnoWeQDZzMi6ovnAGGNam2mzMvo5XuVe7PCqvMriFVikhvRwtfsyPifx3eA9DeuBrF",
+          "signers": 2,
+          "stage": "transaction_buffer_extend",
+          "wire_bytes": 974
+        },
+        {
+          "cu": 68190,
+          "fee_lamports": 10000,
+          "local_signature": "4vsPgJBsq12AcEhNs3odBW7spfFcVwBkHqXWkArQwRpzqjxUSA8Rse7zvZjPQVXDGUXPn82k85uXQxHeteagyMfG",
+          "signers": 2,
+          "stage": "vault_transaction_create_from_buffer",
+          "wire_bytes": 420
+        },
+        {
+          "cu": 14972,
+          "fee_lamports": 10000,
+          "local_signature": "4r4LLzhmheFxQ7AFp7Z9qh14TwirBwS5fDwnWCbV9Bh1Fa968hQGWwjct4Q8K8RzkbqHDxM3ihS3Lo96LeHw8gUu",
+          "signers": 2,
+          "stage": "proposal_create",
+          "wire_bytes": 382
+        },
+        {
+          "cu": 10232,
+          "fee_lamports": 10000,
+          "local_signature": "4FHjbhdMUrfLP7MpjBqeQ1afPLrsNa1PwEib56qT5nsyCPMmEbJPXvtVB5Ax2QPMLmH8rn2CSxFBVt4ZV8EJkCSh",
+          "signers": 2,
+          "stage": "proposal_approve",
+          "wire_bytes": 371
+        },
+        {
+          "cu": 10714,
+          "fee_lamports": 10000,
+          "local_signature": "2FRFqvdP6oJcGckaV9WSaNtrYsuyvgZeXDkfngZwQfkYvRzopfA5wQXsBgrhJ1EtdLH41ssEjrizq6ppsC1Jer7k",
+          "signers": 2,
+          "stage": "proposal_approve",
+          "wire_bytes": 371
+        },
+        {
+          "cu": 11213,
+          "fee_lamports": 10000,
+          "local_signature": "2KkALvy4zsZAEWEhmtx6BXaRS2sHHm2zAoCT9bWDjRQ3wbYAa7sWpEvHDFAreSSQcueM7W24YsKHBByga2sCnFiK",
+          "signers": 2,
+          "stage": "proposal_approve",
+          "wire_bytes": 371
+        },
+        {
+          "cu": 11837,
+          "fee_lamports": 10000,
+          "local_signature": "1n8R2aDyVygbfd5YhugE3MPNpYQEp5H3FiRHe34evHSjxu7H4G8sineZQ5DxEcgPcCNKuDfA4fmxkF92fvkpJVe",
+          "signers": 2,
+          "stage": "proposal_approve",
+          "wire_bytes": 371
+        },
+        {
+          "cu": 1191710,
+          "fee_lamports": 10000,
+          "local_signature": "4eLjJ1FVNuuh9B1oH9qmTvV3KdY4TAFyAfik16ZZzukFxUnyMrXPx6RasMxxZGbCer2oGr59EWFoFbEgdaoY7FdF",
+          "signers": 2,
+          "stage": "execute",
+          "wire_bytes": 439
+        },
+        {
+          "cu": 457415,
+          "fee_lamports": 5000,
+          "local_signature": "5n8WZUMNn7Z4g5SSCJoXwEk9mq4Emdnff5qAYvNMYYZeqDGz2j7RtcmHsuYTuMDfnVFkRucHcJfMSJz5wuEj9Uvz",
+          "signers": 1,
+          "stage": "initiate_remaining",
+          "wire_bytes": 322
+        }
+      ],
+      "transactionFeesLamports": 105000
+    }
+  ]
+}

@@ -1,5 +1,9 @@
 # PIV1 technical pilot checkpoint
 
+## Independent review of the November 30 candidate
+
+CONFIRMED on the unchanged Testnet ELF. The local Bank completed the delayed lifecycle at the 1.5 SOL boundary and exercised both D-114 recovery destinations with the real Squads program and four separate guardian approvals. The finalized vault snapshot had zero eligible yield and zero shortfall. No public delayed transaction was sent. M4 is **WAIVED_BY_FOUNDER - NON_BLOCKING - EXACT_SCOPE_UNVERIFIED**. M5 overall readiness is **NOT READY**. [Review results and reproducible commands](PIV1_INDEPENDENT_REVIEW.md)
+
 ## Direct JitoSOL reserve trial completed on isolated Testnet V2
 
 CONFIRMED at finalized slot 470669925. The installed sBPFv3 ELF is 891,816 bytes and its digest is `aa614ccb8b468dd07033892bc36ad8190350b2d1c10e3b7506dcb2cf99110279`. The 4-of-6 Squads upgrade and the complete funded cycle have public receipts. KW spent 2,304,912,075 Testnet lamports before the Buffer refund to the writer. The exact book debit was 4,113 lamports, actual reserve credit was 4,108 and the final protected HWM was 150,000,998. M4 remains WAIVED_BY_FOUNDER - NON_BLOCKING - EXACT_SCOPE_UNVERIFIED. D-114 remains paused. [Public results and receipts](PIV1_DIRECT_RESERVE_TESTNET_RESULT.md) · [Independent public readback](evidence/piv1-direct-reserve/public-readback.json)

@@ -92,7 +92,7 @@ fn step(
     result
 }
 
-fn seeded_world(
+pub(super) fn seeded_world(
     a: &Keypair,
     b: &Keypair,
     shortfall: u64,
@@ -818,3 +818,7 @@ fn settles_preexisting_dex_receipts() {
         assert_eq!(r.data()[11], 0);
     }
 }
+
+#[cfg(feature = "strict-reserve-sbpfv3")]
+#[path = "grant_delayed.rs"]
+mod grant_delayed;

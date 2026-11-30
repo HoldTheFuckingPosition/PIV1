@@ -91,7 +91,10 @@ fn either_asset_deficit_rejects_both_updates_and_rent_floors_hold() {
 #[test]
 fn checked_offset_overflow_rejects_before_either_ledger_changes() {
     let mut w = World::new(100_000, 20, 0, 7, 3, FeeFraction::ZERO, 100_000); w.open(1_000_000).unwrap();
-    let mut f = world_fixture(&w); f.edit_config(|c| c.accounted_pending_sol_lamports = u64::MAX);
+    let mut f = world_fixture(&w); f.edit_config(|c| {
+        c.record_initial_storage_reserve(0);
+        c.accounted_pending_sol_lamports = u64::MAX;
+    });
     // Explicit synthetic trusted-Rent arithmetic boundary. With zero native
     // floor, physical u64::MAX plus the committed offset cannot fit the ledger.
     f.rent.exemption_threshold = 0.0;

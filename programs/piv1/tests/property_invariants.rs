@@ -8,6 +8,14 @@ use piv1::{
     },
     errors::Piv1Error,
     instructions::ClaimKif,
+    integrations::{
+        liquidity::{largest_safe_input, liquidity_plan, LiquidityRoute, SwapReceipt},
+        FeeFraction, PoolSnapshot,
+    },
+    state::reconciliation::{
+        derive_pending_integration, economic_custody_obligations, EconomicCustodyObservation,
+        SolVaultBalance,
+    },
     state::{
         finalize_withdrawal_leg, initiate_withdrawal_leg,
         integrate_pending_and_complete, open_distribution,
@@ -318,6 +326,66 @@ fn liquid_input(config: &PivConfig, prepared_at: i64, gross_yield: u64) -> OpenD
             escrow_available_lamports: pending_used + prior_used,
         },
     )
+}
+
+// The synthetic pool ratio values the current historical units at precisely the
+// model's observed historical SOL value. Pending contributions stay separate.
+fn direct_input(config: &PivConfig, at: i64, gross: u64) -> OpenDistributionInput {
+    let mut input = liquid_input(config, at, gross);
+    let supply = input.historical_jitosol_units * 2;
+    let total = (input.historical_value_lamports - input.historical_sol_lamports) * 2;
+    let book = |units: u64| (u128::from(units) * u128::from(total) / u128::from(supply)) as u64;
+    let plan = liquidity_plan(reference_split(gross).outgoing, input.pending_sol_used_lamports,
+        config.next_cycle_yield_lamports);
+    assert_eq!(plan.route, LiquidityRoute::DirectReserve);
+    let units = input.historical_jitosol_units;
+    let spent = largest_safe_input(units, total, supply, plan.shortfall_lamports).unwrap();
+    let debit = book(units) - book(units - spent);
+    assert!(debit <= plan.shortfall_lamports);
+    assert!(spent == units || book(units) - book(units - spent - 1) > plan.shortfall_lamports);
+    let output = book(spent - spent.div_ceil(1_000)); // ten bps charged in integer token units
+    assert!(output < debit);
+    input.snapshot_pool_total_lamports = total;
+    input.snapshot_pool_token_supply = supply;
+    input.snapshot_conversion_dust_lamports = plan.shortfall_lamports - debit;
+    input.stored_residual_hwm_floor_lamports += input.snapshot_conversion_dust_lamports;
+    input.funding = DistributionFunding::DirectReserve { receipt: SwapReceipt {
+        spent_units: spent, official_book_debit_lamports: debit,
+        actual_native_output_lamports: output, minimum_native_output_lamports: output,
+    }};
+    input
+}
+
+fn direct_integration(world: &World, receipt: SwapReceipt) -> PendingIntegrationInput {
+    let r = &world.round;
+    let c = &world.config;
+    let balance = |lamports| SolVaultBalance { lamports, non_economic_floor_lamports: 0 };
+    let before = EconomicCustodyObservation {
+        pending_sol: balance(c.accounted_pending_sol_lamports - r.pending_sol_used_lamports),
+        principal_sol: balance(c.accounted_historical_sol_lamports + r.actual_zero_active_kif_compound_lamports
+            + r.prior_next_cycle_yield_lamports - r.prior_next_cycle_yield_used_lamports().unwrap()),
+        distribution_escrow: balance(r.actual_escrow_remainder_lamports),
+        kif_sol: balance(c.kif_claim_liability_lamports + c.collective_kif_carry_lamports),
+        pending_jitosol_units: c.accounted_pending_jitosol_units,
+        principal_jitosol_units: c.accounted_historical_jitosol_units - receipt.spent_units,
+    };
+    let after = EconomicCustodyObservation {
+        pending_sol: balance(0), pending_jitosol_units: 0, distribution_escrow: balance(0),
+        principal_sol: balance(before.principal_sol.lamports + before.pending_sol.lamports
+            + before.distribution_escrow.lamports),
+        principal_jitosol_units: before.principal_jitosol_units + before.pending_jitosol_units,
+        ..before
+    };
+    // Integration uses the current pool after the SPL fee transfer, burn and SOL withdrawal.
+    let pool = PoolSnapshot {
+        total_pool_lamports: r.snapshot_pool_total_lamports - receipt.actual_native_output_lamports,
+        pool_token_supply: r.snapshot_pool_token_supply - (receipt.spent_units - receipt.spent_units.div_ceil(1_000)),
+        current_epoch: r.prepared_epoch, last_update_epoch: r.prepared_epoch,
+        sol_deposit_fee: FeeFraction::ZERO, stake_withdrawal_fee: FeeFraction::ZERO,
+        minimum_delegation_lamports: 1, maximum_deposit_lamports: 0,
+        available_withdrawal_lamports: 0, revision: 0,
+    };
+    derive_pending_integration(c, r, r.prepared_at + 1, pool, before, after).unwrap()
 }
 
 fn withdrawal_input(
@@ -1032,6 +1100,7 @@ struct ReferenceModel {
     finalized: u64,
     leg_status: [u8; 4],
     fixed_snapshot: Option<Snapshot>,
+    reserve: Option<SwapReceipt>,
     last_hwm: u64,
 }
 
@@ -1047,6 +1116,7 @@ impl ReferenceModel {
             finalized: 0,
             leg_status: [0; 4],
             fixed_snapshot: None,
+            reserve: None,
             last_hwm: hwm,
         }
     }
@@ -1082,6 +1152,16 @@ impl ReferenceModel {
                 world.round.cumulative_jitosol_assigned_units,
                 "fee-plus-burn reconciliation: {context}"
             );
+            assert_eq!(world.round.swap, self.reserve, "frozen funding receipt: {context}");
+            if let Some(receipt) = self.reserve {
+                let custody = economic_custody_obligations(&world.config, &world.round).unwrap();
+                assert_eq!(custody.principal_jitosol_units,
+                    world.round.historical_jitosol_units - receipt.spent_units, "{context}");
+                assert_eq!(world.round.recorded_escrow_available_lamports,
+                    world.round.pending_sol_used_lamports + world.round.prior_next_cycle_yield_used_lamports().unwrap()
+                        + receipt.actual_native_output_lamports, "{context}");
+                assert_eq!(world.round.cumulative_finalized_native_lamports, 0, "{context}");
+            }
             if let Some(fixed) = self.fixed_snapshot {
                 assert_eq!(snapshot(&world.round), fixed, "snapshot mutation: {context}");
             }
@@ -1122,6 +1202,10 @@ fn randomized_model_based_instruction_orderings_preserve_lifecycle_invariants() 
     const FLOOR: u64 = 100;
 
     let mut successful_opens = 0_usize;
+    let mut direct_cost_refusals = 0_usize;
+    let mut direct_opens = 0_usize;
+    let mut direct_settlements = 0_usize;
+    let mut direct_completions = 0_usize;
     let mut successful_legs = 0_usize;
     let mut successful_finalizations = 0_usize;
     let mut successful_settlements = 0_usize;
@@ -1135,12 +1219,14 @@ fn randomized_model_based_instruction_orderings_preserve_lifecycle_invariants() 
         let seed = STATE_SEED ^ (seed_index as u64).wrapping_mul(0x9e37_79b9);
         let mut rng = SplitMix64::new(seed);
         let mut world = world(0, (rng.next_u64() & 0x3f) as u8);
+        world.round.version = ActiveDistribution::RECOVERY_VERSION;
+        world.config.accounted_historical_jitosol_units = OLD_HWM;
         let mut legs: [WithdrawalLeg; 4] =
             core::array::from_fn(|index| WithdrawalLeg::vacant(30 + index as u8, 40 + index as u8));
         let mut model = ReferenceModel::new(world.config.protected_principal_hwm_lamports);
 
         for action_index in 0..ACTIONS_PER_SEED {
-            let action = rng.bounded(12);
+            let action = rng.bounded(13);
             let context = format!(
                 "seed={seed:#018x}, seed_index={seed_index}, action={action_index}, selector={action}"
             );
@@ -1153,11 +1239,13 @@ fn randomized_model_based_instruction_orderings_preserve_lifecycle_invariants() 
             let paused = world.config.paused;
 
             match action {
-                0 | 1 => {
+                0 | 1 | 12 => {
                     let legal = model.phase == ModelPhase::Idle && !paused;
                     if legal {
                         world.config.accounted_pending_sol_lamports = if action == 0 {
                             OUTGOING
+                        } else if action == 12 {
+                            rng.bounded(3_000)
                         } else {
                             1_000
                         };
@@ -1171,7 +1259,9 @@ fn randomized_model_based_instruction_orderings_preserve_lifecycle_invariants() 
                         .config
                         .last_successful_preparation_at
                         .map_or(0, |last| last + MINIMUM_DISTRIBUTION_INTERVAL_SECONDS);
-                    let input = if action == 0 {
+                    let input = if legal && action == 12 {
+                        direct_input(&world.config, prepared_at, GROSS_YIELD)
+                    } else if action != 1 {
                         liquid_input(&world.config, prepared_at, GROSS_YIELD)
                     } else {
                         let target = (2 + rng.bounded(3)) * FLOOR;
@@ -1183,13 +1273,26 @@ fn randomized_model_based_instruction_orderings_preserve_lifecycle_invariants() 
                             FLOOR,
                         )
                     };
-                    let opened_target = match input.funding {
-                        DistributionFunding::Liquid { .. } => 0,
+                    let (opened_target, reserve) = match input.funding {
+                        DistributionFunding::Liquid { .. } => (0, None),
+                        DistributionFunding::DirectReserve { receipt } => (0, Some(receipt)),
                         DistributionFunding::Withdrawal {
                             fixed_jitosol_target_units,
                             ..
-                        } => fixed_jitosol_target_units,
+                        } => (fixed_jitosol_target_units, None),
                     };
+                    if let Some(receipt) = reserve {
+                        let debit = receipt.official_book_debit_lamports;
+                        if (debit - receipt.actual_native_output_lamports) * 10_000 > debit * 15 {
+                            let idle = (world.config.clone(), world.round, world.rewards, legs);
+                            assert_eq!(open_distribution(&mut world.config, &mut world.round,
+                                &world.registry, &world.rewards, input), Err(Piv1Error::ReserveCostExceeded), "{context}");
+                            assert_rejected_world_unchanged(&idle, &world, &legs, &context);
+                            model.assert_matches(&world, &legs, &context);
+                            direct_cost_refusals += 1;
+                            continue;
+                        }
+                    }
                     let result = open_distribution(
                         &mut world.config,
                         &mut world.round,
@@ -1199,11 +1302,9 @@ fn randomized_model_based_instruction_orderings_preserve_lifecycle_invariants() 
                     );
                     if legal {
                         assert_eq!(result, Ok(()), "{context}");
-                        model.phase = if action == 0 {
-                            ModelPhase::Escrow
-                        } else {
-                            ModelPhase::Withdrawal
-                        };
+                        model.phase = if opened_target > 0 { ModelPhase::Withdrawal } else { ModelPhase::Escrow };
+                        model.reserve = reserve;
+                        direct_opens += usize::from(reserve.is_some());
                         model.active_sequence = Some(model.next_sequence);
                         model.next_sequence += 1;
                         model.fixed_target = opened_target;
@@ -1316,6 +1417,19 @@ fn randomized_model_based_instruction_orderings_preserve_lifecycle_invariants() 
                             world.round.recorded_escrow_available_lamports,
                             "settlement conservation: {context}"
                         );
+                        if model.reserve.is_some() {
+                            let split = reference_split(GROSS_YIELD);
+                            let r = &world.round;
+                            let paid = r.actual_htfp_lamports + r.actual_team_owner_lamports + r.actual_kif_allocation_lamports;
+                            assert_eq!(r.recorded_escrow_available_lamports, paid + r.actual_escrow_remainder_lamports, "{context}");
+                            assert_eq!(r.actual_kif_allocation_lamports + r.kif_carry_input_lamports,
+                                r.actual_kif_liability_lamports + r.actual_kif_carry_next_lamports
+                                    + r.actual_zero_active_kif_compound_lamports, "{context}");
+                            assert_eq!(world.config.protected_principal_hwm_lamports, r.old_protected_principal_lamports
+                                + split.compound + split.dust + r.snapshot_conversion_dust_lamports
+                                + r.actual_escrow_remainder_lamports + r.actual_zero_active_kif_compound_lamports, "{context}");
+                            direct_settlements += 1;
+                        }
                         model.phase = ModelPhase::Settled;
                         successful_settlements += 1;
                     } else {
@@ -1354,6 +1468,10 @@ fn randomized_model_based_instruction_orderings_preserve_lifecycle_invariants() 
                             .protected_principal_hwm_lamports
                             + contribution,
                     };
+                    let input = match (legal, model.reserve) {
+                        (true, Some(receipt)) => direct_integration(&world, receipt),
+                        _ => input,
+                    };
                     let result = integrate_pending_and_complete(
                         &mut world.config,
                         &mut world.round,
@@ -1362,6 +1480,17 @@ fn randomized_model_based_instruction_orderings_preserve_lifecycle_invariants() 
                     if legal {
                         let summary = result.expect("legal model completion");
                         assert_eq!(Some(summary.sequence), model.active_sequence, "{context}");
+                        if let Some(receipt) = model.reserve.take() {
+                            assert_eq!(world.config.accounted_historical_jitosol_units,
+                                before.0.accounted_historical_jitosol_units - receipt.spent_units
+                                    + before.0.accounted_pending_jitosol_units, "{context}");
+                            assert_eq!(world.config.protected_principal_hwm_lamports,
+                                before.0.protected_principal_hwm_lamports + summary.integrated_contribution_value_lamports, "{context}");
+                            assert_eq!(world.config.cumulative_contribution_value_lamports - before.0.cumulative_contribution_value_lamports,
+                                summary.integrated_contribution_value_lamports, "{context}");
+                            assert_eq!(world.round.swap, None, "{context}");
+                            direct_completions += 1;
+                        }
                         model.phase = ModelPhase::Idle;
                         model.active_sequence = None;
                         model.fixed_target = 0;
@@ -1559,6 +1688,9 @@ fn randomized_model_based_instruction_orderings_preserve_lifecycle_invariants() 
         }
     }
 
+    assert!(direct_cost_refusals > 0, "no rounding-induced cost refusal");
+    assert!(direct_opens >= 30 && direct_settlements >= 10 && direct_completions >= 5,
+        "direct reserve coverage: {direct_opens} opened, {direct_settlements} settled, {direct_completions} integrated");
     assert!(successful_opens >= 100, "insufficient open coverage: {successful_opens}");
     assert!(successful_legs >= 40, "insufficient leg coverage: {successful_legs}");
     assert!(
@@ -1584,7 +1716,7 @@ fn randomized_model_based_instruction_orderings_preserve_lifecycle_invariants() 
         "missing paused action category: {paused_rejections:?}"
     );
     eprintln!(
-        "model coverage: opens={successful_opens}, legs={successful_legs}, \
+        "model coverage: direct_cost_refusals={direct_cost_refusals}, direct(open/settle/integrate)={direct_opens}/{direct_settlements}/{direct_completions}, opens={successful_opens}, legs={successful_legs}, \
          finalizations={successful_finalizations}, settlements={successful_settlements}, \
          completions={successful_completions}, rejected={rejected_actions}, \
          recovery_entries={recovery_entries}, \

@@ -284,7 +284,8 @@ fn rent_parameters_and_aggregate_shortfall_overflow_reject_without_prefund_aggre
         let mut w=World::new(PROGRAM,false);
         match invalid {0=>w.f.rent.exemption_threshold=f64::NAN,1=>w.f.rent.exemption_threshold=f64::INFINITY,
             2=>w.f.rent.exemption_threshold=-1.0,3=>w.f.rent.burn_percent=101,_=>w.f.rent.lamports_per_byte_year=u64::MAX}
-        assert!(matches!(w.run(),Err(E::State(Piv1Error::InvalidRent|Piv1Error::ArithmeticOverflow))));
+        let expected = if invalid == 4 { Piv1Error::ArithmeticOverflow } else { Piv1Error::InvalidRent };
+        assert_eq!(w.run(), Err(E::Model(GenesisModelError::State(expected))));
     }
     let mut w=World::new(PROGRAM,false);
     w.f.rent=Rent {lamports_per_byte_year:u64::MAX/2048,exemption_threshold:1.0,burn_percent:50};

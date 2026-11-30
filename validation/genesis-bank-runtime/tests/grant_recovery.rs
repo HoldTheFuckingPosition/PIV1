@@ -1,0 +1,613 @@
+//! D-114 local-only, signed, six-member Squads v4 recovery qualification.
+//! Each opening incident is hypothetical. No Testnet signing material is used.
+use super::*;
+use solana_instruction::AccountMeta;
+use solana_keypair::Keypair;
+use solana_message::{v0, AddressLookupTableAccount, VersionedMessage};
+use solana_signer::Signer;
+use solana_transaction::{versioned::VersionedTransaction, TransactionVerificationMode};
+
+const LOSS: u64 = 77;
+const PROPOSAL_INDEX: u64 = 19;
+const VAULT_INDEX: u8 = 7;
+const ELF: &str = "aa614ccb8b468dd07033892bc36ad8190350b2d1c10e3b7506dcb2cf99110279";
+const SQUADS_ELF: &str = "95d0811d25f9df7d21f230e34ce93fcb37d22a9b4fe1365f07cd339e9ad165f1";
+
+struct Members {
+    keys: [Keypair; 6],
+    rewards: [(Pubkey, u8); 6],
+}
+
+impl Members {
+    fn new() -> Self {
+        let mut keys = std::array::from_fn::<_, 6, _>(|_| Keypair::new());
+        keys.sort_by_key(|k| k.pubkey());
+        // The base fixture registers the reverse of the sorted Squads order.
+        let rewards = std::array::from_fn(|i| {
+            Pubkey::find_program_address(
+                &[
+                    b"guardian-reward",
+                    keys[5 - i].pubkey().as_ref(),
+                    &0u64.to_le_bytes(),
+                    &[i as u8],
+                ],
+                &PROGRAM,
+            )
+        });
+        Self { keys, rewards }
+    }
+
+    fn replace_roles(&self, mut ix: Instruction) -> Instruction {
+        ix.accounts.retain(|m| m.pubkey != key(204));
+        for m in &mut ix.accounts {
+            for (i, (reward, _)) in self.rewards.iter().enumerate() {
+                if m.pubkey == target(3 + i) {
+                    m.pubkey = *reward;
+                }
+            }
+        }
+        ix
+    }
+
+    fn initialize(&self, w: &World, g: &mut GenesisConfig) {
+        let m = &mut g.accounts.get_mut(&w.roles[2].key).unwrap().data;
+        m[74..78].copy_from_slice(&0u32.to_le_bytes());
+        put64(m, 78, PROPOSAL_INDEX - 1);
+        for (i, k) in self.keys.iter().enumerate() {
+            m[100 + 33 * i..132 + 33 * i].copy_from_slice(k.pubkey().as_ref());
+        }
+        for i in 0..6 {
+            let owner = self.keys[5 - i].pubkey();
+            let reg = &mut g.accounts.get_mut(&target(2)).unwrap().data;
+            reg[18 + i * 32..50 + i * 32].copy_from_slice(owner.as_ref());
+            let mut a = g.accounts.remove(&target(3 + i)).unwrap();
+            a.data[9] = self.rewards[i].1;
+            a.data[19..51].copy_from_slice(owner.as_ref());
+            g.accounts.insert(self.rewards[i].0, a);
+            g.accounts
+                .insert(owner, account(system_program::id(), SOL, vec![]).into());
+        }
+        // The proposal, transaction buffer and votes will be created by Squads.
+        g.accounts.remove(&w.roles[3].key);
+        g.accounts.remove(&w.roles[4].key);
+    }
+}
+
+fn table(g: &mut GenesisConfig, mut keys: Vec<Pubkey>) -> AddressLookupTableAccount {
+    keys.sort();
+    keys.dedup();
+    let alt = AddressLookupTableAccount {
+        key: key(236),
+        addresses: keys,
+    };
+    let mut data = vec![1, 0, 0, 0];
+    append(&mut data, u64::MAX);
+    append(&mut data, 0);
+    data.resize(56, 0);
+    for k in &alt.addresses {
+        data.extend(k.as_ref());
+    }
+    g.accounts.insert(
+        alt.key,
+        account(
+            solana_sdk_ids::address_lookup_table::id(),
+            g.rent.minimum_balance(data.len()),
+            data,
+        )
+        .into(),
+    );
+    alt
+}
+
+fn send(
+    bank: &Bank,
+    payer: &Keypair,
+    member: Option<&Keypair>,
+    alt: &AddressLookupTableAccount,
+    ix: Instruction,
+    label: &str,
+    nonce: &mut u32,
+) -> u64 {
+    *nonce += 1;
+    let ixs = [
+        ComputeBudgetInstruction::set_compute_unit_limit(LIMIT - *nonce),
+        ComputeBudgetInstruction::request_heap_frame(HEAP),
+        ComputeBudgetInstruction::set_loaded_accounts_data_size_limit(8 * 1024 * 1024),
+        ix,
+    ];
+    let msg = VersionedMessage::V0(
+        v0::Message::try_compile(
+            &payer.pubkey(),
+            &ixs,
+            std::slice::from_ref(alt),
+            bank.last_blockhash(),
+        )
+        .unwrap(),
+    );
+    let signers: Vec<_> = std::iter::once(payer).chain(member).collect();
+    let tx = VersionedTransaction::try_new(msg, &signers).unwrap();
+    let signature = tx.signatures[0].to_string();
+    let size = bincode::serialized_size(&tx).unwrap();
+    assert!(size <= 1232, "{label}: {size}");
+    let tx = bank
+        .verify_transaction(tx, TransactionVerificationMode::FullVerification)
+        .unwrap();
+    let batch = bank.prepare_sanitized_batch(std::slice::from_ref(&tx));
+    let (mut rs, _) = bank.load_execute_and_commit_transactions(
+        &batch,
+        ExecutionRecordingConfig::new_single_setting(true),
+        &mut Default::default(),
+        Some(65_536),
+    );
+    let r = rs.remove(0).unwrap();
+    assert_eq!(r.status, Ok(()), "{label}: {:?}", r.log_messages);
+    if label == "execute" {
+        let l = r.log_messages.as_ref().unwrap();
+        assert!(
+            l.contains(&format!("Program {SQUADS} invoke [1]"))
+                && l.contains(&format!("Program {PROGRAM} invoke [2]"))
+                && l.contains(&format!("Program {PROGRAM} success"))
+                && l.contains(&format!("Program {SQUADS} success"))
+        );
+    }
+    emit(
+        json!({"kind":"grant_recovery_step","stage":label,"cu":r.executed_units,"wire_bytes":size,"signers":signers.len(),"fee_lamports":r.fee_details.total_fee(),
+            "local_signature":signature,"logs":r.log_messages}),
+    );
+    r.executed_units
+}
+
+fn sq(name: &str, accounts: Vec<AccountMeta>, args: Vec<u8>) -> Instruction {
+    let mut data = Sha256::digest(format!("global:{name}").as_bytes())[..8].to_vec();
+    data.extend(args);
+    Instruction {
+        program_id: SQUADS,
+        accounts,
+        data,
+    }
+}
+
+fn vec_bytes(b: &[u8]) -> Vec<u8> {
+    let mut r = (b.len() as u32).to_le_bytes().to_vec();
+    r.extend(b);
+    r
+}
+
+fn signed_recovery(
+    bank: &Bank,
+    w: &World,
+    members: &Members,
+    payer: &Keypair,
+    alt: &AddressLookupTableAccount,
+    ix: Instruction,
+    nonce: &mut u32,
+) -> u64 {
+    let ms = w.roles[2].key;
+    let proposal = w.roles[3].key;
+    let tx = w.roles[4].key;
+    let membership = bank.get_account(&ms).unwrap();
+    assert_eq!(membership.owner(), &SQUADS);
+    let data = membership.data();
+    assert_eq!(u16::from_le_bytes(data[72..74].try_into().unwrap()), 4);
+    assert_eq!(data[94], 0); // No optional rent collector in this local fixture.
+    assert_eq!(u32::from_le_bytes(data[96..100].try_into().unwrap()), 6);
+    for (i, member) in members.keys.iter().enumerate() {
+        let start = 100 + i * 33;
+        assert_eq!(&data[start..start + 32], member.pubkey().as_ref());
+    }
+    let creator = members.keys[0].pubkey();
+    let payer_key = payer.pubkey();
+    let sys = system_program::id();
+    // Compile the one stored PIV1 instruction in Squads' compact wire format.
+    let mut ordered = ix.accounts.clone();
+    ordered.sort_by_key(|m| match (m.is_signer, m.is_writable) {
+        (true, true) => 0,
+        (true, false) => 1,
+        (false, true) => 2,
+        (false, false) => 3,
+    });
+    let idx = |k| ordered.iter().position(|m| m.pubkey == k).unwrap() as u8;
+    assert_eq!(ordered[0].pubkey, w.vault);
+    assert_eq!(ordered[1].pubkey, target(1));
+    let mut compact = vec![1, 0, 1, ordered.len() as u8];
+    for m in &ordered {
+        compact.extend(m.pubkey.as_ref());
+    }
+    compact.extend([1, idx(PROGRAM), ix.accounts.len() as u8]);
+    for m in &ix.accounts {
+        compact.push(idx(m.pubkey));
+    }
+    compact.extend((ix.data.len() as u16).to_le_bytes());
+    compact.extend(&ix.data);
+    compact.push(0);
+    let buffer = Pubkey::find_program_address(
+        &[
+            b"multisig",
+            ms.as_ref(),
+            b"transaction_buffer",
+            creator.as_ref(),
+            &[1],
+        ],
+        &SQUADS,
+    )
+    .0;
+    let mut args = vec![1, VAULT_INDEX];
+    args.extend(Sha256::digest(&compact));
+    args.extend((compact.len() as u16).to_le_bytes());
+    args.extend(vec_bytes(&compact[..700]));
+    let buffer_keys = vec![
+        meta(ms, false, false),
+        meta(buffer, true, false),
+        meta(creator, false, true),
+    ];
+    let mut create_keys = buffer_keys.clone();
+    create_keys.extend([meta(payer_key, true, true), meta(sys, false, false)]);
+    let mut act = |name: &str, metas: Vec<AccountMeta>, args, which: usize| {
+        send(
+            bank,
+            payer,
+            Some(&members.keys[which]),
+            alt,
+            sq(name, metas, args),
+            name,
+            nonce,
+        )
+    };
+    act("transaction_buffer_create", create_keys, args, 0);
+    act(
+        "transaction_buffer_extend",
+        buffer_keys,
+        vec_bytes(&compact[700..]),
+        0,
+    );
+    let mut args = vec![VAULT_INDEX, 0];
+    args.extend(vec_bytes(&[0; 6]));
+    args.push(0);
+    act(
+        "vault_transaction_create_from_buffer",
+        vec![
+            meta(ms, true, false),
+            meta(tx, true, false),
+            meta(creator, false, true),
+            meta(payer_key, true, true),
+            meta(sys, false, false),
+            meta(buffer, true, false),
+            meta(creator, true, true),
+        ],
+        args,
+        0,
+    );
+    let stored = bank.get_account(&tx).unwrap();
+    assert_eq!(stored.owner(), &SQUADS);
+    let mut args = PROPOSAL_INDEX.to_le_bytes().to_vec();
+    args.push(0);
+    act(
+        "proposal_create",
+        vec![
+            meta(ms, false, false),
+            meta(proposal, true, false),
+            meta(creator, false, true),
+            meta(payer_key, true, true),
+            meta(sys, false, false),
+        ],
+        args,
+        0,
+    );
+    for i in 0..4 {
+        act(
+            "proposal_approve",
+            vec![
+                meta(ms, false, false),
+                meta(members.keys[i].pubkey(), true, true),
+                meta(proposal, true, false),
+            ],
+            vec![0],
+            i,
+        );
+        let proposal = bank.get_account(&proposal).unwrap();
+        assert_eq!(proposal.data()[48], if i == 3 { 3 } else { 1 });
+        assert_eq!(
+            u32::from_le_bytes(proposal.data()[58..62].try_into().unwrap()),
+            (i + 1) as u32
+        );
+        for (slot, k) in members.keys[..=i].iter().enumerate() {
+            assert_eq!(
+                &proposal.data()[62 + 32 * slot..94 + 32 * slot],
+                k.pubkey().as_ref()
+            );
+        }
+    }
+    let mut outer = vec![
+        meta(ms, false, false),
+        meta(proposal, true, false),
+        meta(tx, false, false),
+        meta(creator, false, true),
+    ];
+    outer.extend(
+        ordered
+            .iter()
+            .map(|m| meta(m.pubkey, m.is_writable || m.pubkey == proposal, false)),
+    );
+    let cu = send(
+        bank,
+        payer,
+        Some(&members.keys[0]),
+        alt,
+        sq("vault_transaction_execute", outer, vec![]),
+        "execute",
+        nonce,
+    );
+    assert_eq!(bank.get_account(&proposal).unwrap().data()[48], 5);
+    assert_eq!(bank.get_account(&tx).unwrap(), stored);
+    cu
+}
+
+fn local_bank(
+    g: &GenesisConfig,
+    label: &str,
+) -> (
+    std::sync::Arc<Bank>,
+    std::sync::Arc<std::sync::RwLock<solana_runtime::bank_forks::BankForks>>,
+) {
+    let path = Path::new(&env::var("PIV1_BANK_ACCOUNTS_DIR").unwrap()).join(label);
+    fs::create_dir_all(&path).unwrap();
+    let leader = SlotLeader {
+        id: key(246),
+        vote_address: key(247),
+    };
+    let (root, forks) =
+        Bank::new_with_paths_for_tests(g, Some(bounded()), vec![path], Some(leader))
+            .wrap_with_bank_forks_for_tests();
+    let bank = Bank::new_from_parent_with_bank_forks(&forks, root, leader, 1);
+    let mut clock = bank.clock();
+    clock.unix_timestamp = 1_000_000;
+    bank.set_sysvar_for_tests(&clock);
+    (bank, forks)
+}
+
+fn rd(bank: &Bank, k: Pubkey) -> AccountSharedData {
+    bank.get_account(&k).unwrap()
+}
+
+fn scenario(partial: bool) {
+    let payer = Keypair::new();
+    let other = Keypair::new();
+    let members = Members::new();
+    let (w, mut g, _) =
+        super::direct_reserve::seeded_world(&payer, &other, 1_510_000_000, false, 10);
+    members.initialize(&w, &mut g);
+    let hist = 19 * SOL;
+    let gross = if partial { 10 * SOL } else { 5 * SOL };
+    let hwm = hist - gross;
+    let initial_cfg = &mut g.accounts.get_mut(&target(0)).unwrap().data;
+    let mut c = Config::read(&account(PROGRAM, 0, initial_cfg.clone()));
+    c.n[1] = hwm;
+    c.n[9] = hwm;
+    *initial_cfg = c.bytes();
+    // Operational funding is separate from principal, pending and prior earned KIF.
+    g.accounts.get_mut(&target(11)).unwrap().lamports += 50_000_000;
+    let mut inner_metas = base(&[1]);
+    inner_metas.retain(|m| m.pubkey != key(204));
+    inner_metas.extend(
+        [
+            sysvar::clock::id(),
+            PROGRAM,
+            program_data(PROGRAM),
+            w.roles[2].key,
+            w.roles[3].key,
+            w.roles[4].key,
+            w.vault,
+            sysvar::instructions::id(),
+            target(2),
+        ]
+        .map(|k| meta(k, false, k == w.vault)),
+    );
+    inner_metas.extend(members.rewards.iter().map(|&(k, _)| meta(k, false, false)));
+    if partial {
+        inner_metas.extend([meta(STAKE, false, false), meta(source(1), false, false)]);
+    }
+    let alt = table(
+        &mut g,
+        inner_metas
+            .iter()
+            .map(|m| m.pubkey)
+            .chain(
+                [
+                    members.replace_roles(prepare()),
+                    members.replace_roles(initiate(0)),
+                    members.replace_roles(initiate(1)),
+                    members.replace_roles(settle(&w)),
+                    members.replace_roles(integrate()),
+                ]
+                .iter()
+                .flat_map(|ix| ix.accounts.iter().map(|m| m.pubkey)),
+            )
+            .collect(),
+    );
+    let name = if partial { "partial" } else { "funded" };
+    let (b, _opening_forks) = local_bank(&g, &format!("recovery-{name}-preparation"));
+    let mut n = 0;
+    send(
+        &b,
+        &payer,
+        None,
+        &alt,
+        members.replace_roles(prepare()),
+        "prepare",
+        &mut n,
+    );
+    send(
+        &b,
+        &payer,
+        None,
+        &alt,
+        members.replace_roles(initiate(0)),
+        "initiate_first",
+        &mut n,
+    );
+    // Build a distinct incident genesis from real prepared and assigned receipts.
+    // This test starts after a hypothetical first collection with 77 lamports of loss.
+    let keys: Vec<_> = g.accounts.keys().cloned().collect();
+    for k in keys {
+        if let Some(a) = b.get_account(&k) {
+            g.accounts.insert(k, a.into());
+        }
+    }
+    let leg_stake = rd(&b, stake(0));
+    let leg_meta = rd(&b, leg(0));
+    let sr = u64at(leg_stake.data(), 4);
+    let mr = leg_meta.lamports();
+    let delegated = u64at(leg_stake.data(), 156);
+    assert_eq!(leg_stake.lamports(), sr + delegated);
+    let cash = delegated - LOSS;
+    let r = &mut g.accounts.get_mut(&target(1)).unwrap().data;
+    let assigned = u64at(r, 241);
+    let target_units = u64at(r, 23 + 22 * 8);
+    assert_eq!(assigned == target_units, !partial);
+    let pending = u64at(r, 23 + 20 * 8);
+    let escrow = pending + cash;
+    // V3 stores the frozen preparation, beneficiary and HWM fields in disjoint ranges.
+    // This fixture has neither a prior completed round nor a swap receipt.
+    assert_eq!(r[22], 0);
+    assert_eq!(r[803], 0);
+    let mut frozen = Sha256::new();
+    frozen.update(b"PIV1-D111-FROZEN-V1");
+    frozen.update(&r[9..10]);
+    frozen.update(&r[14..22]);
+    frozen.update(&r[23..241]);
+    frozen.update(&r[369..699]);
+    frozen.update(&r[803..804]);
+    let frozen: [u8; 32] = frozen.finalize().into();
+    r[11] = 4;
+    r[12] = 1;
+    for (i, v) in [
+        (5, delegated),
+        (6, sr + cash),
+        (7, sr),
+        (8, mr),
+        (10, LOSS),
+        (13, 1),
+        (14, escrow),
+    ] {
+        round_cumulative(r, i, v);
+    }
+    assert_eq!(r[924], 0);
+    r[924] = 1;
+    put64(r, 925, 1);
+    r[949..981].copy_from_slice(&frozen);
+    g.accounts.get_mut(&target(12)).unwrap().lamports += cash;
+    g.accounts.get_mut(&target(11)).unwrap().lamports += sr + mr;
+    // The closed temporary accounts never enter the incident genesis.
+    assert!(!g.accounts.contains_key(&stake(0)) && !g.accounts.contains_key(&leg(0)));
+    let (bank, _incident_forks) = local_bank(&g, &format!("recovery-{name}-incident"));
+    let prior = rd(&bank, target(1));
+    let cfg = rd(&bank, target(0));
+    let mut args = vec![VAULT_INDEX];
+    append(&mut args, 0);
+    append(&mut args, 1);
+    args.extend(frozen);
+    for v in [LOSS, 1, 1, assigned, escrow] {
+        append(&mut args, v);
+    }
+    args.push(u8::from(partial));
+    args.extend(u32::from(partial).to_le_bytes());
+    let ix = piv(b"PIV1RR01", &args, inner_metas);
+    let intent: [u8; 32] = Sha256::digest(&ix.data).into();
+    let tracked: Vec<_> = (9..16)
+        .map(target)
+        .chain(w.recipients)
+        .chain(members.rewards.iter().map(|r| r.0))
+        .collect();
+    let initial: Vec<_> = tracked.iter().map(|k| bank.get_account(k)).collect();
+    let cu = signed_recovery(&bank, &w, &members, &payer, &alt, ix, &mut n);
+    assert_eq!(
+        tracked
+            .iter()
+            .map(|k| bank.get_account(k))
+            .collect::<Vec<_>>(),
+        initial
+    );
+    assert_eq!(rd(&bank, target(0)), cfg);
+    let after = rd(&bank, target(1));
+    let mut expected = prior.data().to_vec();
+    expected[11] = if partial { 1 } else { 2 };
+    put64(&mut expected, 933, 1);
+    put64(&mut expected, 941, LOSS);
+    expected[981..1013].copy_from_slice(w.roles[2].key.as_ref());
+    put64(&mut expected, 1013, PROPOSAL_INDEX);
+    expected[1021..1053].copy_from_slice(&intent);
+    put64(&mut expected, 1053, bank.clock().unix_timestamp as u64);
+    assert_eq!(after.data(), &expected);
+    let continuation = if partial {
+        send(
+            &bank,
+            &payer,
+            None,
+            &alt,
+            members.replace_roles(initiate(1)),
+            "initiate_remaining",
+            &mut n,
+        );
+        assert_eq!(u64at(rd(&bank, target(1)).data(), 241), target_units);
+        assert_eq!(u64at(rd(&bank, target(1)).data(), 241 + 10 * 8), LOSS);
+        "next_leg_assigned"
+    } else {
+        let cfg_before = Config::read(&cfg);
+        let before = w.recipients.map(|k| rd(&bank, k).lamports());
+        let net = escrow;
+        let h = value(net, 5900, 8050);
+        let t = value(net, 1950, 8050);
+        let k = value(net, 200, 8050);
+        let dust = net - h - t - k;
+        let compound = gross * 1950 / 10000;
+        send(
+            &bank,
+            &payer,
+            None,
+            &alt,
+            members.replace_roles(settle(&w)),
+            "settle",
+            &mut n,
+        );
+        assert_eq!(
+            w.recipients.map(|key| rd(&bank, key).lamports()),
+            [before[0] + h, before[1] + t]
+        );
+        send(
+            &bank,
+            &payer,
+            None,
+            &alt,
+            members.replace_roles(integrate()),
+            "integrate",
+            &mut n,
+        );
+        let final_cfg = Config::read(&rd(&bank, target(0)));
+        assert_eq!(final_cfg.n[1], hwm + compound + dust + pending);
+        assert_eq!(final_cfg.n[9], cfg_before.n[9] + pending);
+        assert_eq!(final_cfg.n[7], cfg_before.n[7] + k);
+        assert_eq!(final_cfg.n[15], cfg_before.n[15] + compound);
+        assert_eq!(rd(&bank, target(1)).data()[11], 0);
+        emit(
+            json!({"kind":"grant_recovery_settlement","net":net,"htfp":h,"team":t,"kif":k,"compound":compound,"dust":dust,"contribution":pending,"hwm_after":final_cfg.n[1]}),
+        );
+        "idle"
+    };
+    emit(
+        json!({"kind":"grant_recovery","destination":if partial{"WithdrawalActive"}else{"EscrowFunded"},"synthetic_loss":LOSS,
+        "assigned":assigned,"fixed_target":target_units,"pending":pending,"escrow":escrow,"prior_hwm":hwm,"stake_rent":sr,"metadata_rent":mr,
+        "execute_cu":cu,"confirmed_votes":4,"members":6,"threshold":4,
+        "guardian_public_keys":members.keys.iter().map(|member|member.pubkey().to_string()).collect::<Vec<_>>(),
+        "approved_by":members.keys[..4].iter().map(|member|member.pubkey().to_string()).collect::<Vec<_>>(),
+        "action_sha256":format!("{:x}",Sha256::digest(piv(b"PIV1RR01",&args,vec![]).data)),
+        "continuation":continuation,"program_elf":ELF,"squads_elf":SQUADS_ELF}),
+    );
+}
+
+#[test]
+fn genuine_squads_resumes_both_incidents() {
+    assert_eq!(env::var("PIV_LIFECYCLE_PIV_SHA256").unwrap(), ELF);
+    assert_eq!(env::var("PIV_LIFECYCLE_CALLER_SHA256").unwrap(), SQUADS_ELF);
+    scenario(false);
+    scenario(true);
+}

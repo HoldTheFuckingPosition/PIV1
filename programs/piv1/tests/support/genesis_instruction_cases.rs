@@ -50,7 +50,7 @@ fn native_initializer_preserves_full_state_rent_and_prefunds_for_both_topologies
             }
         }
         let before = w.clone();
-        let rent: u64 = t.iter().enumerate().map(|(slot, index)| floor(slot).saturating_sub(w.f.accounts[*index].lamports)).sum();
+        let rent: u64 = t.iter().enumerate().map(|(slot, index)| if (9..14).contains(&slot) { floor(slot) } else { floor(slot).saturating_sub(w.f.accounts[*index].lamports) }).sum();
         // Legacy full checked-recipient execution must retain exactly the same
         // account semantics. Its 313-byte approval is independently rebuilt.
         let mut legacy = w.clone(); legacy.f.inner_data = legacy.parameters.encode().unwrap().to_vec();
@@ -60,7 +60,7 @@ fn native_initializer_preserves_full_state_rent_and_prefunds_for_both_topologies
         assert_eq!(w.f.accounts[w.payer].lamports, before.f.accounts[w.payer].lamports - rent);
         for (slot, index) in t.iter().copied().enumerate() {
             assert_eq!(w.f.accounts[index], legacy.f.accounts[index]);
-            let expected = if slot == 9 {before.f.accounts[index].lamports.max(floor(slot)) + excess}
+            let expected = if (9..14).contains(&slot) {before.f.accounts[index].lamports + floor(slot) + if slot == 9 {excess} else {0}}
                 else if slot >= 14 {floor(slot)} else {before.f.accounts[index].lamports.max(floor(slot))};
             assert_eq!(w.f.accounts[index].lamports, expected);
             if slot >= 14 { assert_eq!(w.f.accounts[index].data, independent_token(&w)); }

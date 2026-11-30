@@ -250,7 +250,10 @@ fn destination_and_active_pending_ledger_overflows_precede_effects() {
     reject(f, err(Piv1Error::ArithmeticOverflow));
     let mut w = world(); w.open(900_000).unwrap(); let offset = w.round.pending_sol_used_lamports;
     let mut f = Fixture::from_world(&w); f.rent.exemption_threshold = 0.0;
-    f.edit_config(|c| c.accounted_pending_sol_lamports = u64::MAX);
+    f.edit_config(|c| {
+        c.record_initial_storage_reserve(0);
+        c.accounted_pending_sol_lamports = u64::MAX;
+    });
     f.accounts[PENDING_SOL].lamports = u64::MAX - offset;
     // Strip only fixture rent from other native vaults under explicit zero Rent.
     let old_floor = anchor_lang::prelude::Rent::default().minimum_balance(0);

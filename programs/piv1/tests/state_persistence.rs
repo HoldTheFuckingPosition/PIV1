@@ -288,7 +288,7 @@ fn invalid_typed_states_cannot_be_encoded_as_before_or_replacement() {
     let mut g = f.reward(); g.cumulative_claimed = u64::MAX;
     assert_eq!(StateEnvelope::reward(&g), Err(Piv1Error::CumulativeReconciliationMismatch));
     let mut c = f.config(); c.version = u8::MAX;
-    let mut d = f.round(); d.version += 1;
+    let mut d = f.round(); d.version = u8::MAX;
     let mut r = f.registry(); r.version += 1;
     let mut g = f.reward(); g.version += 1;
     assert_eq!(StateEnvelope::config(&c), Err(Piv1Error::InvalidVersion));

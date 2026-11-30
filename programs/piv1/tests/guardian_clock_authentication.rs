@@ -548,7 +548,7 @@ fn runtime_program_rent_and_initialized_config_constraints_are_preserved() {
     f.reject(Piv1Error::InvalidSlippage);
     let mut f = Fixture::new(0); f.update_config(|c| c.kif_period_seconds += 1);
     f.reject(Piv1Error::InvalidTimingConfiguration);
-    let mut f = Fixture::new(0); f.update_config(|c| c.migration_reserve[0] = 1);
+    let mut f = Fixture::new(0); f.update_config(|c| *c.migration_reserve.last_mut().unwrap() = 1);
     f.reject(Piv1Error::InvalidInitialization);
     for rent in [Rent { exemption_threshold: f64::INFINITY, ..Rent::default() },
                  Rent { exemption_threshold: -1.0, ..Rent::default() },

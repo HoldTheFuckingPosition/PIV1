@@ -1,5 +1,9 @@
 # PIV1 Decision Register v0.2
 
+## Founder scope for the independent grant review
+
+CONFIRMED. The founder reopened D-114 for new local qualification of both recovery destinations on the November 30 ELF with genuine four-of-six Squads execution. Public D-114 stays suspended. The 15-bps direct-reserve ceiling remains approved for the Testnet trial only. KW capital of 200 SOL requires separate approval. Publication of the verified review material on main was authorized. M4 is **WAIVED_BY_FOUNDER - NON_BLOCKING - EXACT_SCOPE_UNVERIFIED**. M5 overall readiness is **NOT READY**. [Review results and reproducible commands](PIV1_INDEPENDENT_REVIEW.md)
+
 ## Founder-directed local experiment on direct Jito reserve liquidity
 
 CONFIRMED local scope for replacing the small-shortfall DEX route in strict V2. CONFIRMED for the isolated Testnet trial: 15 bps maximum total cost including Jito fees and rounding on exact historical book debit. The founder authorized the existing V2 Squads 4/6 upgrade and one genuine eligible withdrawal through integration, within 2,382,831,075 Testnet lamports from the confirmed KW address. Publication of the exact tested code and sanitized receipts follows public success. M4 is WAIVED_BY_FOUNDER - NON_BLOCKING - EXACT_SCOPE_UNVERIFIED. The waiver supplies no missing technical evidence. D-114 remains separate and paused. The original D-108 swap ceiling applies only to previously earned rights on already-open historical rounds. [Local implementation, results and proposed public budget](PIV1_DIRECT_RESERVE_LOCAL.md)

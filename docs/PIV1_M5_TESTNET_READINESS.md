@@ -1,5 +1,9 @@
 # M5 Testnet preparation and readiness register
 
+## Grant review checkpoint
+
+CONFIRMED local scope for the exact 891,816-byte Testnet ELF. The delayed route reached Idle and the two governed recovery exits passed in Bank. The public direct-reserve trial has finalized receipts. Public delayed execution is OPEN pending natural yield, cadence, viable source and rent. M4 is **WAIVED_BY_FOUNDER - NON_BLOCKING - EXACT_SCOPE_UNVERIFIED**. M5 overall readiness is **NOT READY**. [Review results and reproducible commands](PIV1_INDEPENDENT_REVIEW.md)
+
 ## Direct reserve trial on isolated V2
 
 CONFIRMED completion of the authorized direct reserve Testnet cycle at slot 470669925 with the installed sBPFv3 ELF. The global milestone retains its separate scope. [Public result](PIV1_DIRECT_RESERVE_TESTNET_RESULT.md)
