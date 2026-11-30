@@ -231,7 +231,14 @@ const GET_SYSVAR_FEATURE:Pubkey=Pubkey::from_str_const("CLCoTADvV64PSrnR6QXty6Fw
 // Stake 5.1 uses the 9% rate from epoch zero and fixed-point stake_v2 math.
 const REDUCED_COOLDOWN_FEATURE:Pubkey=Pubkey::from_str_const("GwtDQBghCTBgmX2cpEGNPxTEBUTQRaDMGTr5qychdGMj");
 const STAKE_V5_1_FEATURE:Pubkey=Pubkey::from_str_const("s51VGwCAgebo2745DSUris72RavoLkXGUmVJosESCXr");
+#[cfg(not(feature = "strict-reserve-sbpfv3"))]
 const REQUIRED_FEATURES:[Pubkey;3]=[GET_SYSVAR_FEATURE,REDUCED_COOLDOWN_FEATURE,STAKE_V5_1_FEATURE];
+#[cfg(feature = "strict-reserve-sbpfv3")]
+const REQUIRED_FEATURES: [Pubkey; 5] = [
+    GET_SYSVAR_FEATURE, REDUCED_COOLDOWN_FEATURE, STAKE_V5_1_FEATURE,
+    Pubkey::from_str_const("5cC3foj77CWun58pC51ebHFUWavHWKarWyR5UUik7dnC"),
+    Pubkey::from_str_const("B8JJXCy5amZyWG9r7EnUYLwzXSXTxG7GZ1qZ1qggo83g"),
+];
 // Pinned integer cooldown recurrence for the asserted fixture below: epoch 13
 // retains [75_545_467,54_523_224]; epoch 14 reaches [0,0]. This is only a bound;
 // real full Stake withdrawal remains the sole runtime readiness decision.
