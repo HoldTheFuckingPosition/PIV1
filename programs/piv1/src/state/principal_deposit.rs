@@ -63,7 +63,7 @@ pub fn record_protected_principal_deposit(
     observation: PrincipalSolDepositObservation,
 ) -> Piv1Result<PrincipalSolDepositRecord> {
     record_with_profile(config, round, observation.custody_before,
-        observation.custody_after, &observation)
+        observation.custody_after, &observation, None)
 }
 
 /// Internal phased evidence only. The legacy profile retains its complete
@@ -84,11 +84,35 @@ pub(crate) trait DepositProfile {
     fn book_value_after(&self, units: u64) -> Piv1Result<u64>;
 }
 
+/// The two floors apply to the entire position, excluding carry and pending assets.
+/// The exact fractional loss is less than T/S. Avoid multiplying three u64s.
+/// Only the native handler supplies the authenticated pool and actual issuance.
+pub(crate) fn sponsored_correction(
+    total: u64, supply: u64, units: u64, queue: u64, amount: u64, minted: u64,
+    maximum: u64,
+) -> Piv1Result<u64> {
+    if total == 0 || supply == 0 || units > supply {
+        return Err(Piv1Error::InvalidPrincipalDepositPool);
+    }
+    if amount == 0 { return Err(Piv1Error::ZeroPrincipalDeposit); }
+    if minted == 0 { return Err(Piv1Error::PrincipalDepositMinimumNotMet); }
+    let remaining = queue.checked_sub(amount).ok_or(Piv1Error::PrincipalDepositExceedsQueue)?;
+    let before = add(queue, piv1_math::checked_mul_div_floor(units, total, supply)?)?;
+    let raw = add(remaining, piv1_math::checked_mul_div_floor(
+        add(units, minted)?, add(total, amount)?, add(supply, minted)?)?)?;
+    let correction = before.checked_sub(raw).ok_or(Piv1Error::PrincipalDepositObservationMismatch)?;
+    // A zero book gain would leave the same queue available to stake again.
+    if correction > total.div_ceil(supply) || correction > maximum || correction >= amount {
+        return Err(Piv1Error::PrincipalDepositHistoricalValueLoss);
+    }
+    Ok(correction)
+}
+
 /// Keep all accounting gates and their original order shared by both profiles.
 pub(crate) fn record_with_profile(
     config: &mut PivConfig, round: &ActiveDistribution,
     custody_before: EconomicCustodyObservation, custody_after: EconomicCustodyObservation,
-    profile: &impl DepositProfile,
+    profile: &impl DepositProfile, correction: Option<u64>,
 ) -> Piv1Result<PrincipalSolDepositRecord> {
     config.ensure_unpaused()?;
     validate_custody_state_binding(config, round)?;
@@ -121,6 +145,8 @@ pub(crate) fn record_with_profile(
     expected_after.principal_sol_lamports = expected_after.principal_sol_lamports
         .checked_sub(amount)
         .ok_or(Piv1Error::PrincipalDepositExceedsQueue)?;
+    expected_after.principal_sol_lamports =
+        add(expected_after.principal_sol_lamports, correction.unwrap_or(0))?;
     expected_after.principal_jitosol_units =
         add(expected_after.principal_jitosol_units, minted)?;
     if !custody_before.same_floors(custody_after)
@@ -135,11 +161,16 @@ pub(crate) fn record_with_profile(
     next.accounted_historical_sol_lamports = next.accounted_historical_sol_lamports
         .checked_sub(amount)
         .ok_or(Piv1Error::PrincipalDepositExceedsQueue)?;
+    next.accounted_historical_sol_lamports =
+        add(next.accounted_historical_sol_lamports, correction.unwrap_or(0))?;
     next.accounted_historical_jitosol_units =
         add(next.accounted_historical_jitosol_units, minted)?;
     let after_value = add(next.accounted_historical_sol_lamports,
         profile.book_value_after(next.accounted_historical_jitosol_units)?)?;
-    let initial_testnet_rounding = permits_initial_testnet_rounding(
+    if correction.is_some() && after_value != before_value {
+        return Err(Piv1Error::PrincipalDepositObservationMismatch);
+    }
+    let initial_testnet_rounding = correction.is_none() && permits_initial_testnet_rounding(
         config, round, profile, before_value, after_value);
     if after_value < before_value && !initial_testnet_rounding {
         return Err(Piv1Error::PrincipalDepositHistoricalValueLoss);
@@ -285,4 +316,40 @@ fn validate_combined_supply(
 
 fn add(a: u64, b: u64) -> Piv1Result<u64> {
     a.checked_add(b).ok_or(Piv1Error::ArithmeticOverflow)
+}
+
+#[cfg(test)]
+mod rounding_tests {
+    use super::*;
+
+    #[test]
+    fn compares_whole_position_corrections_with_independent_bigint_vectors() {
+        let cases = include_str!("../../../../clients/cli/rounding-vectors.csv");
+        let mut count = 0;
+        for row in cases.lines().skip(1) {
+            let [total, supply, q, h, a, m, before, raw, d, next_h, next_q, after]: [u64; 12] =
+                row.split(',').map(|s| s.parse().unwrap()).collect::<Vec<_>>().try_into().unwrap();
+            let floor = |x, y, z| piv1_math::checked_mul_div_floor(x, y, z).unwrap();
+            assert_eq!(floor(a, supply, total), m);
+            assert_eq!(sponsored_correction(total, supply, q, h, a, m, d), Ok(d), "{row}");
+            assert_eq!(h + floor(q, total, supply), before);
+            assert_eq!(h - a + floor(q + m, total + a, supply + m), raw);
+            assert_eq!((h - a + d, q + m), (next_h, next_q));
+            assert_eq!(next_h + floor(next_q, total + a, supply + m), after);
+            assert_eq!(before, after);
+            count += 1;
+        }
+        assert_eq!(count, 26);
+    }
+
+    #[test]
+    fn rejects_invalid_pool_nonprogress_negative_d_and_overflow() {
+        for (total, supply, q, h, a, m) in [
+            (0, 0, 0, 1, 1, 1), (10, 10, 11, 1, 1, 1), (10, 10, 0, 1, 1, 0),
+            (2, 3, 0, 1, 1, 1), (10, 10, 0, 1, 1, 4), (u64::MAX, 1, 0, 1, 1, 1),
+            (1, u64::MAX, 0, 1, 1, 1), (10, 10, 1, u64::MAX, 1, 1),
+        ] {
+            assert!(sponsored_correction(total, supply, q, h, a, m, u64::MAX).is_err());
+        }
+    }
 }

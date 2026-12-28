@@ -144,7 +144,7 @@ fn assert_fixture(actual: &Fixture, before: &Fixture) {
     let mut a = actual.clone(); let mut b = before.clone();
     a.rent.exemption_threshold = 0.0; b.rent.exemption_threshold = 0.0; assert_eq!(a, b);
 }
-fn sizes() -> [usize;16] { [1014,891,210,84,84,84,84,84,84,0,0,0,0,0,165,165] }
+fn sizes() -> [usize;16] { [1014,1199,210,84,84,84,84,84,84,0,0,0,0,0,165,165] }
 fn floor(slot: usize) -> u64 { (128 + sizes()[slot] as u64) * 3480 * 2 }
 fn funding(slot: usize, balance: u64) -> u64 {
     if sizes()[slot] == 0 { floor(slot) } else { floor(slot).saturating_sub(balance) }

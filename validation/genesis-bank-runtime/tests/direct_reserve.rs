@@ -15,7 +15,7 @@ const PRIOR_KIF: u64 = 1_234;
 const OUTGOING: u64 = 1_610_000_000;
 const LIMIT_SHORTFALL: u64 = 1_500_000_000;
 
-fn direct() -> Instruction {
+pub(super) fn direct() -> Instruction {
     let mut a = base(&[0, 1, 2, 3, 5, 7, 10, 14, 16, 17]);
     for i in 2..9 {
         a.push(meta(target(i), false, false));
@@ -31,14 +31,13 @@ fn direct() -> Instruction {
     piv(b"PIV1RS01", &[], a)
 }
 
-fn step(
+fn signed_request(
     bank: &Bank,
     payer: &Keypair,
     alt: &AddressLookupTableAccount,
     nonce: &mut u32,
-    name: &str,
     instructions: Vec<Instruction>,
-) -> CommittedTransaction {
+) -> VersionedTransaction {
     let mut ixs = vec![
         ComputeBudgetInstruction::set_compute_unit_limit(LIMIT - *nonce),
         ComputeBudgetInstruction::request_heap_frame(HEAP),
@@ -70,7 +69,19 @@ fn step(
         )
         .unwrap(),
     );
-    let tx = VersionedTransaction::try_new(message, &[payer]).unwrap();
+    VersionedTransaction::try_new(message, &[payer]).unwrap()
+}
+
+fn step(
+    bank: &Bank,
+    payer: &Keypair,
+    alt: &AddressLookupTableAccount,
+    nonce: &mut u32,
+    name: &str,
+    instructions: Vec<Instruction>,
+) -> CommittedTransaction {
+    let tx = signed_request(bank, payer, alt, nonce, instructions);
+    let message_bytes = bincode::serialized_size(&tx.message).unwrap();
     let wire = bincode::serialized_size(&tx).unwrap();
     assert!(wire <= 1232);
     let signed = bank
@@ -86,7 +97,8 @@ fn step(
     let result = results.remove(0).unwrap();
     emit(
         json!({"kind":"reserve_step","case":name,"payer":payer.pubkey().to_string(),
-        "wire_bytes":wire,"cu":result.executed_units,"status":format!("{:?}",result.status),
+        "wire_bytes":wire,"message_bytes":message_bytes,"fee":result.fee_details.total_fee(),
+        "cu":result.executed_units,"status":format!("{:?}",result.status),
         "logs":result.log_messages}),
     );
     result
@@ -822,3 +834,11 @@ fn settles_preexisting_dex_receipts() {
 #[cfg(feature = "strict-reserve-sbpfv3")]
 #[path = "grant_delayed.rs"]
 mod grant_delayed;
+
+#[cfg(feature = "strict-reserve-sbpfv3")]
+#[path = "rounding.rs"]
+pub(super) mod rounding;
+
+#[cfg(feature = "strict-reserve-sbpfv3")]
+#[path = "testnet_copy.rs"]
+mod testnet_copy;

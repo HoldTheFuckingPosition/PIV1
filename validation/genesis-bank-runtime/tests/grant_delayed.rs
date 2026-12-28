@@ -27,6 +27,13 @@ fn assert_release_images(g: &GenesisConfig) {
         ),
     ] {
         let elf = &g.accounts[&program_data(program)].data[45..];
+        if program == PROGRAM {
+            if let Ok(candidate) = env::var("PIV1_CANDIDATE_SHA256") {
+                assert_eq!(elf.len().to_string(), env::var("PIV_LIFECYCLE_PIV_BYTES").unwrap());
+                assert_eq!(format!("{:x}", Sha256::digest(elf)), candidate);
+                continue;
+            }
+        }
         assert_eq!(elf.len(), size);
         assert_eq!(format!("{:x}", Sha256::digest(elf)), digest);
     }

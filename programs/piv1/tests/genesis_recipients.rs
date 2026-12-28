@@ -158,9 +158,9 @@ fn fresh_recipient_identities_bind_approved_keys_indices_rent_and_zero_genesis_w
                 c.cumulative_htfp_paid_lamports,c.cumulative_team_owner_paid_lamports,c.cumulative_kif_credited_lamports,
                 c.cumulative_kif_claimed_lamports,c.cumulative_permanent_compound_lamports,c.cumulative_retained_dust_lamports,
                 c.cumulative_zero_active_kif_compound_lamports,c.cumulative_cooldown_yield_recorded_lamports],[0;18]);
-            assert_eq!(*genesis.model().proposed_distribution(),ActiveDistribution::new_idle(c.bumps.active_distribution));
+            assert_eq!(*genesis.model().proposed_distribution(),ActiveDistribution::new_idle_v3(c.bumps.active_distribution));
             assert!(genesis.model().proposed_rewards().iter().all(|r| (r.claimable_lamports,r.cumulative_earned,r.cumulative_claimed,r.last_active_period)==(0,0,0,None)));
-            let sizes=[1014_u64,891,210,84,84,84,84,84,84,0,0,0,0,0,165,165];
+            let sizes=[1014_u64,1199,210,84,84,84,84,84,84,0,0,0,0,0,165,165];
             let expected_rent=if mode==2 {5*128*3480*2}else{sizes.iter().map(|size|(128+size)*3480*2).sum()};
             assert_eq!(genesis.total_rent_shortfall(),expected_rent,"recipient funding never joins or offsets target rent");
             for index in w.roles.preflight.targets {

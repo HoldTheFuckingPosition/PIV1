@@ -36,6 +36,20 @@ pub struct PendingSolStaked {
     pub historical_value_after_lamports: u64,
 }
 
+/// Exact external rounding payment. No contribution, debt or reward is created.
+#[anchor_lang::event]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SponsoredSolStaked {
+    pub config: Pubkey,
+    pub sponsor: Pubkey,
+    pub deposited_sol_lamports: u64,
+    pub minted_jitosol_units: u64,
+    pub maximum_sponsor_lamports: u64,
+    pub correction_lamports: u64,
+    pub historical_value_before_lamports: u64,
+    pub historical_value_after_lamports: u64,
+}
+
 /// Initial holdings and their conservative current contribution value, after
 /// both custody movements and Config commit. No yield or depositor right is
 /// created. Require transaction success; account state remains authoritative.

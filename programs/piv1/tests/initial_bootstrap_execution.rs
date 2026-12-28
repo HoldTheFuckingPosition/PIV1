@@ -91,8 +91,9 @@ fn reject(mut f: Fixture, expected: Option<ProgramError>) {
 }
 
 #[test]
-fn both_topologies_sol_token_mixed_bootstrap_change_only_initial_principal_and_reject_replay() {
-    for shared in [false, true] { for (sol, tokens) in [(700, 0), (0, 100), (700, 100)] {
+fn legacy_bootstrap_requires_productive_tokens_and_rejects_replay() {
+    for shared in [false, true] { reject(Fixture::new(700, 0, shared), Some(err(Piv1Error::InvalidBootstrapState)));
+    for (sol, tokens) in [(0, 100), (700, 100)] {
         let mut f = Fixture::new(sol, tokens, shared); assert_eq!(f.custody.accounts.len(), if shared {18} else {19});
         f.custody.edit_config(|c| { c.next_distribution_sequence = u64::MAX; c.kif_anchor_timestamp = -2_592_000; });
         assert_eq!(success(&mut f), sol + tokens * 101 / 100);
@@ -108,11 +109,12 @@ fn stored_denominator_supports_burn_lag_appreciation_zero_floor_and_integer_limi
     ] {
         let mut f = Fixture::new(0, tokens, false); f.pool.total_lamports = total;
         f.pool.pool_token_supply = recorded; f.mint.supply = minted; f.sync();
-        assert_eq!(success(&mut f), expected); reject(f, Some(err(Piv1Error::InvalidBootstrapState)));
+        if expected != 0 { assert_eq!(success(&mut f), expected); }
+        reject(f, Some(err(Piv1Error::InvalidBootstrapState)));
     }
     let mut empty_pool = Fixture::new(7, 0, true); empty_pool.pool.total_lamports = 0;
     empty_pool.pool.pool_token_supply = 0; empty_pool.mint.supply = 0; empty_pool.sync();
-    assert_eq!(success(&mut empty_pool), 7);
+    reject(empty_pool, Some(err(Piv1Error::InvalidBootstrapState)));
 }
 
 #[test]

@@ -9,7 +9,8 @@ const fixture = () => ({cluster: 'testnet', programId: h.PROGRAM,
   currentGuardians: {registryRevision: '0', guardianKeys: [101, 102, 103, 104, 105, 106].map(address)}});
 
 test('direct preparation reproduces the nine-byte wire and the native writable/signing boundary', () => {
-  h.verifySources();
+  assert.throws(() => h.verifySources(), /source binding/);
+  h.verifySources('rounding-v3');
   for (const sharedFee of [true, false]) {
     const input = fixture();
     if (sharedFee) input.protocol.referrer = input.protocol.managerFee;

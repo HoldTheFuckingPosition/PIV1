@@ -13,13 +13,13 @@ const VAULT_INDEX: u8 = 7;
 const ELF: &str = "aa614ccb8b468dd07033892bc36ad8190350b2d1c10e3b7506dcb2cf99110279";
 const SQUADS_ELF: &str = "95d0811d25f9df7d21f230e34ce93fcb37d22a9b4fe1365f07cd339e9ad165f1";
 
-struct Members {
-    keys: [Keypair; 6],
-    rewards: [(Pubkey, u8); 6],
+pub(super) struct Members {
+    pub(super) keys: [Keypair; 6],
+    pub(super) rewards: [(Pubkey, u8); 6],
 }
 
 impl Members {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         let mut keys = std::array::from_fn::<_, 6, _>(|_| Keypair::new());
         keys.sort_by_key(|k| k.pubkey());
         // The base fixture registers the reverse of the sorted Squads order.
@@ -49,13 +49,20 @@ impl Members {
         ix
     }
 
-    fn initialize(&self, w: &World, g: &mut GenesisConfig) {
+    pub(super) fn multisig(&self, w: &World, g: &mut GenesisConfig) {
         let m = &mut g.accounts.get_mut(&w.roles[2].key).unwrap().data;
         m[74..78].copy_from_slice(&0u32.to_le_bytes());
         put64(m, 78, PROPOSAL_INDEX - 1);
         for (i, k) in self.keys.iter().enumerate() {
             m[100 + 33 * i..132 + 33 * i].copy_from_slice(k.pubkey().as_ref());
         }
+        // The proposal, transaction buffer and votes will be created by Squads.
+        g.accounts.remove(&w.roles[3].key);
+        g.accounts.remove(&w.roles[4].key);
+    }
+
+    fn initialize(&self, w: &World, g: &mut GenesisConfig) {
+        self.multisig(w, g);
         for i in 0..6 {
             let owner = self.keys[5 - i].pubkey();
             let reg = &mut g.accounts.get_mut(&target(2)).unwrap().data;
@@ -67,13 +74,10 @@ impl Members {
             g.accounts
                 .insert(owner, account(system_program::id(), SOL, vec![]).into());
         }
-        // The proposal, transaction buffer and votes will be created by Squads.
-        g.accounts.remove(&w.roles[3].key);
-        g.accounts.remove(&w.roles[4].key);
     }
 }
 
-fn table(g: &mut GenesisConfig, mut keys: Vec<Pubkey>) -> AddressLookupTableAccount {
+pub(super) fn table(g: &mut GenesisConfig, mut keys: Vec<Pubkey>) -> AddressLookupTableAccount {
     keys.sort();
     keys.dedup();
     let alt = AddressLookupTableAccount {
@@ -99,7 +103,7 @@ fn table(g: &mut GenesisConfig, mut keys: Vec<Pubkey>) -> AddressLookupTableAcco
     alt
 }
 
-fn send(
+pub(super) fn send(
     bank: &Bank,
     payer: &Keypair,
     member: Option<&Keypair>,
@@ -107,6 +111,19 @@ fn send(
     ix: Instruction,
     label: &str,
     nonce: &mut u32,
+) -> u64 {
+    send_checked(bank, payer, member, alt, ix, label, nonce, None)
+}
+
+pub(super) fn send_checked(
+    bank: &Bank,
+    payer: &Keypair,
+    member: Option<&Keypair>,
+    alt: &AddressLookupTableAccount,
+    ix: Instruction,
+    label: &str,
+    nonce: &mut u32,
+    refusal: Option<u32>,
 ) -> u64 {
     *nonce += 1;
     let ixs = [
@@ -126,6 +143,7 @@ fn send(
     );
     let signers: Vec<_> = std::iter::once(payer).chain(member).collect();
     let tx = VersionedTransaction::try_new(msg, &signers).unwrap();
+    let message_bytes = tx.message.serialize().len();
     let signature = tx.signatures[0].to_string();
     let size = bincode::serialized_size(&tx).unwrap();
     assert!(size <= 1232, "{label}: {size}");
@@ -140,18 +158,31 @@ fn send(
         Some(65_536),
     );
     let r = rs.remove(0).unwrap();
-    assert_eq!(r.status, Ok(()), "{label}: {:?}", r.log_messages);
-    if label == "execute" {
+    let expected = match refusal {
+        Some(code) => Err(TransactionError::InstructionError(
+            3,
+            InstructionError::Custom(code),
+        )),
+        None => Ok(()),
+    };
+    assert_eq!(r.status, expected, "{label}: {:?}", r.log_messages);
+    assert_eq!(r.fee_details.total_fee(), 5_000 * signers.len() as u64);
+    if matches!(label, "execute" | "loader-upgrade") {
+        let inner = if label == "loader-upgrade" {
+            bpf_loader_upgradeable::id()
+        } else {
+            PROGRAM
+        };
         let l = r.log_messages.as_ref().unwrap();
         assert!(
             l.contains(&format!("Program {SQUADS} invoke [1]"))
-                && l.contains(&format!("Program {PROGRAM} invoke [2]"))
-                && l.contains(&format!("Program {PROGRAM} success"))
+                && l.contains(&format!("Program {inner} invoke [2]"))
+                && l.contains(&format!("Program {inner} success"))
                 && l.contains(&format!("Program {SQUADS} success"))
         );
     }
     emit(
-        json!({"kind":"grant_recovery_step","stage":label,"cu":r.executed_units,"wire_bytes":size,"signers":signers.len(),"fee_lamports":r.fee_details.total_fee(),
+        json!({"kind":"grant_recovery_step","stage":label,"status":format!("{:?}",r.status),"cu":r.executed_units,"wire_bytes":size,"message_bytes":message_bytes,"signers":signers.len(),"fee_lamports":r.fee_details.total_fee(),
             "local_signature":signature,"logs":r.log_messages}),
     );
     r.executed_units
@@ -173,7 +204,7 @@ fn vec_bytes(b: &[u8]) -> Vec<u8> {
     r
 }
 
-fn signed_recovery(
+pub(super) fn approve_action(
     bank: &Bank,
     w: &World,
     members: &Members,
@@ -181,13 +212,14 @@ fn signed_recovery(
     alt: &AddressLookupTableAccount,
     ix: Instruction,
     nonce: &mut u32,
-) -> u64 {
+) -> Instruction {
     let ms = w.roles[2].key;
     let proposal = w.roles[3].key;
     let tx = w.roles[4].key;
     let membership = bank.get_account(&ms).unwrap();
     assert_eq!(membership.owner(), &SQUADS);
     let data = membership.data();
+    let index = u64at(data, 78) + 1;
     assert_eq!(u16::from_le_bytes(data[72..74].try_into().unwrap()), 4);
     assert_eq!(data[94], 0); // No optional rent collector in this local fixture.
     assert_eq!(u32::from_le_bytes(data[96..100].try_into().unwrap()), 6);
@@ -198,8 +230,17 @@ fn signed_recovery(
     let creator = members.keys[0].pubkey();
     let payer_key = payer.pubkey();
     let sys = system_program::id();
-    // Compile the one stored PIV1 instruction in Squads' compact wire format.
+    // Compile the one stored instruction in Squads' compact wire format.
+    // PIV1 includes itself as an account. The native Loader does not.
     let mut ordered = ix.accounts.clone();
+    let upgrade = ix.program_id == bpf_loader_upgradeable::id();
+    if upgrade {
+        assert_eq!(ix.data, 3u32.to_le_bytes());
+        assert!(!ordered.iter().any(|m| m.pubkey == ix.program_id));
+        ordered.push(meta(ix.program_id, false, false));
+    } else {
+        assert_eq!(ix.program_id, PROGRAM);
+    }
     ordered.sort_by_key(|m| match (m.is_signer, m.is_writable) {
         (true, true) => 0,
         (true, false) => 1,
@@ -207,41 +248,28 @@ fn signed_recovery(
         (false, false) => 3,
     });
     let idx = |k| ordered.iter().position(|m| m.pubkey == k).unwrap() as u8;
-    assert_eq!(ordered[0].pubkey, w.vault);
-    assert_eq!(ordered[1].pubkey, target(1));
-    let mut compact = vec![1, 0, 1, ordered.len() as u8];
+    let mut compact = vec![
+        ordered.iter().filter(|m| m.is_signer).count() as u8,
+        ordered
+            .iter()
+            .filter(|m| m.is_signer && m.is_writable)
+            .count() as u8,
+        ordered
+            .iter()
+            .filter(|m| !m.is_signer && m.is_writable)
+            .count() as u8,
+        ordered.len() as u8,
+    ];
     for m in &ordered {
         compact.extend(m.pubkey.as_ref());
     }
-    compact.extend([1, idx(PROGRAM), ix.accounts.len() as u8]);
+    compact.extend([1, idx(ix.program_id), ix.accounts.len() as u8]);
     for m in &ix.accounts {
         compact.push(idx(m.pubkey));
     }
     compact.extend((ix.data.len() as u16).to_le_bytes());
     compact.extend(&ix.data);
     compact.push(0);
-    let buffer = Pubkey::find_program_address(
-        &[
-            b"multisig",
-            ms.as_ref(),
-            b"transaction_buffer",
-            creator.as_ref(),
-            &[1],
-        ],
-        &SQUADS,
-    )
-    .0;
-    let mut args = vec![1, VAULT_INDEX];
-    args.extend(Sha256::digest(&compact));
-    args.extend((compact.len() as u16).to_le_bytes());
-    args.extend(vec_bytes(&compact[..700]));
-    let buffer_keys = vec![
-        meta(ms, false, false),
-        meta(buffer, true, false),
-        meta(creator, false, true),
-    ];
-    let mut create_keys = buffer_keys.clone();
-    create_keys.extend([meta(payer_key, true, true), meta(sys, false, false)]);
     let mut act = |name: &str, metas: Vec<AccountMeta>, args, which: usize| {
         send(
             bank,
@@ -253,33 +281,74 @@ fn signed_recovery(
             nonce,
         )
     };
-    act("transaction_buffer_create", create_keys, args, 0);
-    act(
-        "transaction_buffer_extend",
-        buffer_keys,
-        vec_bytes(&compact[700..]),
-        0,
-    );
-    let mut args = vec![VAULT_INDEX, 0];
-    args.extend(vec_bytes(&[0; 6]));
-    args.push(0);
-    act(
-        "vault_transaction_create_from_buffer",
-        vec![
-            meta(ms, true, false),
-            meta(tx, true, false),
-            meta(creator, false, true),
-            meta(payer_key, true, true),
-            meta(sys, false, false),
+    if upgrade {
+        // The small Loader message fits in a direct Squads creation.
+        let mut args = vec![VAULT_INDEX, 0];
+        args.extend(vec_bytes(&compact));
+        args.push(0);
+        act(
+            "vault_transaction_create",
+            vec![
+                meta(ms, true, false),
+                meta(tx, true, false),
+                meta(creator, false, true),
+                meta(payer_key, true, true),
+                meta(sys, false, false),
+            ],
+            args,
+            0,
+        );
+    } else {
+        let buffer = Pubkey::find_program_address(
+            &[
+                b"multisig",
+                ms.as_ref(),
+                b"transaction_buffer",
+                creator.as_ref(),
+                &[1],
+            ],
+            &SQUADS,
+        )
+        .0;
+        let mut args = vec![1, VAULT_INDEX];
+        args.extend(Sha256::digest(&compact));
+        args.extend((compact.len() as u16).to_le_bytes());
+        args.extend(vec_bytes(&compact[..700]));
+        let buffer_keys = vec![
+            meta(ms, false, false),
             meta(buffer, true, false),
-            meta(creator, true, true),
-        ],
-        args,
-        0,
-    );
+            meta(creator, false, true),
+        ];
+        let mut create_keys = buffer_keys.clone();
+        create_keys.extend([meta(payer_key, true, true), meta(sys, false, false)]);
+        act("transaction_buffer_create", create_keys, args, 0);
+        act(
+            "transaction_buffer_extend",
+            buffer_keys,
+            vec_bytes(&compact[700..]),
+            0,
+        );
+        let mut args = vec![VAULT_INDEX, 0];
+        args.extend(vec_bytes(&[0; 6]));
+        args.push(0);
+        act(
+            "vault_transaction_create_from_buffer",
+            vec![
+                meta(ms, true, false),
+                meta(tx, true, false),
+                meta(creator, false, true),
+                meta(payer_key, true, true),
+                meta(sys, false, false),
+                meta(buffer, true, false),
+                meta(creator, true, true),
+            ],
+            args,
+            0,
+        );
+    }
     let stored = bank.get_account(&tx).unwrap();
     assert_eq!(stored.owner(), &SQUADS);
-    let mut args = PROPOSAL_INDEX.to_le_bytes().to_vec();
+    let mut args = index.to_le_bytes().to_vec();
     args.push(0);
     act(
         "proposal_create",
@@ -317,23 +386,44 @@ fn signed_recovery(
             );
         }
     }
+    assert_eq!(bank.get_account(&tx).unwrap(), stored);
     let mut outer = vec![
         meta(ms, false, false),
         meta(proposal, true, false),
         meta(tx, false, false),
         meta(creator, false, true),
     ];
-    outer.extend(
-        ordered
-            .iter()
-            .map(|m| meta(m.pubkey, m.is_writable || m.pubkey == proposal, false)),
-    );
+    outer.extend(ordered.iter().map(|m| {
+        meta(
+            m.pubkey,
+            m.is_writable || m.pubkey == proposal,
+            m.is_signer && m.pubkey != w.vault,
+        )
+    }));
+    sq("vault_transaction_execute", outer, vec![])
+}
+
+fn signed_recovery(
+    bank: &Bank,
+    w: &World,
+    members: &Members,
+    payer: &Keypair,
+    alt: &AddressLookupTableAccount,
+    ix: Instruction,
+    nonce: &mut u32,
+) -> u64 {
+    let execute = approve_action(bank, w, members, payer, alt, ix, nonce);
+    assert_eq!(execute.accounts[4].pubkey, w.vault);
+    assert_eq!(execute.accounts[5].pubkey, target(1));
+    let proposal = w.roles[3].key;
+    let tx = w.roles[4].key;
+    let stored = bank.get_account(&tx).unwrap();
     let cu = send(
         bank,
         payer,
         Some(&members.keys[0]),
         alt,
-        sq("vault_transaction_execute", outer, vec![]),
+        execute,
         "execute",
         nonce,
     );
@@ -342,7 +432,7 @@ fn signed_recovery(
     cu
 }
 
-fn local_bank(
+pub(super) fn local_bank(
     g: &GenesisConfig,
     label: &str,
 ) -> (
@@ -600,13 +690,14 @@ fn scenario(partial: bool) {
         "guardian_public_keys":members.keys.iter().map(|member|member.pubkey().to_string()).collect::<Vec<_>>(),
         "approved_by":members.keys[..4].iter().map(|member|member.pubkey().to_string()).collect::<Vec<_>>(),
         "action_sha256":format!("{:x}",Sha256::digest(piv(b"PIV1RR01",&args,vec![]).data)),
-        "continuation":continuation,"program_elf":ELF,"squads_elf":SQUADS_ELF}),
+        "continuation":continuation,"program_elf":env::var("PIV_LIFECYCLE_PIV_SHA256").unwrap(),"squads_elf":SQUADS_ELF}),
     );
 }
 
 #[test]
 fn genuine_squads_resumes_both_incidents() {
-    assert_eq!(env::var("PIV_LIFECYCLE_PIV_SHA256").unwrap(), ELF);
+    let expected = env::var("PIV1_CANDIDATE_SHA256").unwrap_or_else(|_| ELF.to_owned());
+    assert_eq!(env::var("PIV_LIFECYCLE_PIV_SHA256").unwrap(), expected);
     assert_eq!(env::var("PIV_LIFECYCLE_CALLER_SHA256").unwrap(), SQUADS_ELF);
     scenario(false);
     scenario(true);

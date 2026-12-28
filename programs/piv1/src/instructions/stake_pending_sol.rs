@@ -24,3 +24,50 @@ impl StakePendingSolParameters {
 }
 
 instruction_marker!(pub StakePendingSol);
+
+/// Both instructions bind the exact placement and an explicit, per-call cap.
+/// IB02 integrates the entire initial pending position before placing its SOL.
+pub const SPONSORED_STAKE_SELECTOR: [u8; 8] = *b"PIV1SP02";
+pub const BOOTSTRAP_AND_STAKE_SELECTOR: [u8; 8] = *b"PIV1IB02";
+pub const SPONSORED_STAKE_DATA_LEN: usize = 33;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SponsoredStakeParameters {
+    pub bootstrap: bool,
+    pub placement: StakePendingSolParameters,
+    pub maximum_sponsor_lamports: u64,
+}
+
+impl SponsoredStakeParameters {
+    pub fn decode(data: &[u8]) -> Result<Self, ProgramError> {
+        if data.len() != SPONSORED_STAKE_DATA_LEN || data[8] != 1 {
+            return Err(ProgramError::InvalidInstructionData);
+        }
+        let bootstrap = data[..8] == BOOTSTRAP_AND_STAKE_SELECTOR;
+        if !bootstrap && data[..8] != SPONSORED_STAKE_SELECTOR {
+            return Err(ProgramError::InvalidInstructionData);
+        }
+        let read = |bytes: &[u8]| bytes.try_into().map(u64::from_le_bytes)
+            .map_err(|_| ProgramError::InvalidInstructionData);
+        Ok(Self {
+            bootstrap,
+            placement: StakePendingSolParameters {
+                native_lamports: read(&data[9..17])?,
+                caller_minimum_pool_tokens_out: read(&data[17..25])?,
+            },
+            maximum_sponsor_lamports: read(&data[25..33])?,
+        })
+    }
+
+    pub fn encode(self) -> [u8; SPONSORED_STAKE_DATA_LEN] {
+        let mut data = [0; SPONSORED_STAKE_DATA_LEN];
+        data[..25].copy_from_slice(&self.placement.encode());
+        data[..8].copy_from_slice(if self.bootstrap {
+            &BOOTSTRAP_AND_STAKE_SELECTOR
+        } else {
+            &SPONSORED_STAKE_SELECTOR
+        });
+        data[25..].copy_from_slice(&self.maximum_sponsor_lamports.to_le_bytes());
+        data
+    }
+}
