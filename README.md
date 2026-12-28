@@ -13,7 +13,7 @@ Simple concept. Ridiculously long ambition.
 
 The public Testnet vault has distributed genuine JitoSOL yield and returned to Idle.
 
-[Economic rules](docs/PIV1_MASTER_SPEC.md) · [Architecture](docs/PIV1_TECHNICAL_ARCHITECTURE.md) · [Program source](programs/piv1/src/) · [Build and tests](docs/PIV1_INDEPENDENT_REVIEW.md#build-and-reproduce) · [Testnet receipts](docs/PIV1_DIRECT_RESERVE_TESTNET_RESULT.md) · [Open qualifications](docs/PIV1_INDEPENDENT_REVIEW.md#open-for-independent-review-and-production)
+[Economic rules](docs/PIV1_MASTER_SPEC.md) · [Architecture](docs/PIV1_TECHNICAL_ARCHITECTURE.md) · [Program source](programs/piv1/src/) · [Build and tests](docs/PIV1_ROUNDING_AND_INITIALIZATION.md#reproduction) · [Testnet receipts](docs/PIV1_ROUNDING_AND_INITIALIZATION.md#one-functional-cycle) · [Open qualifications](docs/PIV1_INDEPENDENT_REVIEW.md#open-for-independent-review-and-production)
 
 ## Thinking in decades.
 
@@ -70,13 +70,19 @@ Under the normal rules, contributions to PIV1 are permanent and create no person
 
 [Understand the concept and PIV1](docs/PIV1_OVERVIEW.md) · [Technical architecture](docs/PIV1_TECHNICAL_ARCHITECTURE.md) · [Source code](programs/piv1/) · [Community Guidelines](https://medium.com/@holdthefuckingposition/community-guidelines-e05d90f74c18)
 
-### Verify the 30 November Testnet candidate
+### SOL placement and new vaults
 
-The deployed sBPFv3 program is 891,816 bytes. Its SHA-256 is `aa614ccb8b468dd07033892bc36ad8190350b2d1c10e3b7506dcb2cf99110279`. Squads approved the upgrade with four signatures out of six. In the public cycle the JitoSOL reserve credited 4,108 lamports to PIV1 against a 4,113-lamport book debit. Settlement and integration returned the vault to Idle. [Public receipts and accounting](docs/PIV1_DIRECT_RESERVE_TESTNET_RESULT.md)
+On December 28, the [Testnet upgrade](https://explorer.solana.com/tx/61v2zLu5Zr2wd7qoEQCvHVXanwfmvuvjQAJYxy3UL6zD8PXufUcPU2HUSCcdBdHmKRXt4hZhTQ4j9Le5PHx2FeYo?cluster=testnet) finalized at slot 481619232. The 916,744-byte program has SHA-256 `32fa3b5a0207a9e13f1c947d75044093607385958e6a09969cf3468e20c2e43d`. After one new SOL contribution and a distribution, [sponsored placement](https://explorer.solana.com/tx/aEbVWMY2LYWyWkyCoKk54H84Yr4ph5wdS6V69WisFXzSvYcxHxvhJSCVgojHTf1e1TvvwHnQZ5NSmLivYx7NjbY?cluster=testnet) preserved the full position with a correction of 1 lamport. The vault returned to Idle V3. Fresh initialization was tested locally. [Qualification, hashes and Testnet receipts](docs/PIV1_ROUNDING_AND_INITIALIZATION.md)
 
-- **Reproduce the candidate** using the [build and test commands](docs/PIV1_INDEPENDENT_REVIEW.md). The guide separates public receipts, local Bank executions and outstanding checks.
+### November Testnet record
+
+The November 30 sBPFv3 program was 891,816 bytes. Its SHA-256 is `aa614ccb8b468dd07033892bc36ad8190350b2d1c10e3b7506dcb2cf99110279`. Squads approved the upgrade with four signatures out of six. In the public cycle the JitoSOL reserve credited 4,108 lamports to PIV1 against a 4,113-lamport book debit. Settlement and integration returned the vault to Idle. [Public receipts and accounting](docs/PIV1_DIRECT_RESERVE_TESTNET_RESULT.md)
+
+### Review the current program
+
+- **Reproduce the December build** using the [build and test commands](docs/PIV1_ROUNDING_AND_INITIALIZATION.md#reproduction). The guide separates public receipts, local Bank executions and outstanding checks.
 - **Understand the rules** in the [master specification](docs/PIV1_MASTER_SPEC.md). Ordinary distributions use the configured beneficiaries, six guardians and the on-chain cadence.
-- **Inspect the public Testnet vault** with the finalized, read-only command in the [review guide](docs/PIV1_INDEPENDENT_REVIEW.md). Its output includes custody, eligible yield and whether the delayed route can open.
+- **Inspect the public Testnet vault** through the [current Testnet program](https://explorer.solana.com/address/FxJAXiBCyA6HQhA9T5yhihGJsY4WRAW5XPdsMdhhrDR?cluster=testnet). The November observation script pins the prior image.
 
 ### Build your own vault
 

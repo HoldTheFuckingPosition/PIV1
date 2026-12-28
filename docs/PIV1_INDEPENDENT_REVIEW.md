@@ -1,12 +1,18 @@
 # Independent review of PIV1
 
+## December 28 qualification
+
+**Verified on Solana Testnet.** Four of six Squads member keys approved the upgrade. Execution finalized at slot 481619232. The vault completed one liquid-funded cycle and returned to Idle V3. The signer covered 1 lamport of rounding on the full position. Placement preserved the book value and high-water mark at 1,150,005,289 lamports. Direct Config V2 and Idle V3 initialization passed in an isolated Agave Bank. The existing vault was never reinitialized. [Reproduce the December candidate and inspect the receipts](PIV1_ROUNDING_AND_INITIALIZATION.md).
+
+The commands and measurements below describe the November release. Use [the November source tree](https://github.com/HoldTheFuckingPosition/PIV1/tree/f9714d1a2b6bab1106b7b3b14b386d1bc83325b1) for the corresponding image. The default Bank runner authenticates the archived ELF. To run a new binary, supply its explicit path and digest as described in the December report.
+
 ## What to verify
 
 PIV1 holds permanent contributions in SOL and JitoSOL. The high-water mark protects recognized principal. Historical asset value above that mark, plus recognized yield carried from an earlier cycle, determines eligible yield. Contributions enter through pending custody and are credited in full at integration. A caller can pay the network fee to advance a round. On-chain accounts determine the amount, destination and route.
 
-The qualification published on 30 November used [source revision e2565e8](https://github.com/HoldTheFuckingPosition/PIV1/tree/e2565e8b1b4cdbcc92ff4974432491c644b83910). The November 30 deployed ELF is 891,816 bytes, SHA-256 `aa614ccb8b468dd07033892bc36ad8190350b2d1c10e3b7506dcb2cf99110279`. Its source and receipts were published at `058195d416e6a1d7c097da79989585ee8174bd22`. A fresh build from this review tree reproduced the installed bytes. The November 30 clean build also compared GitHub's complete tree to Git object IDs and reproduced the installed bytes. [Review build and input hashes](evidence/grant-review/build.json) · [Earlier clean build](evidence/piv1-direct-reserve/github-clean-build.public.json) · [Finalized economic receipts](PIV1_DIRECT_RESERVE_TESTNET_RESULT.md)
+The qualification published on 30 November used [source revision e2565e8](https://github.com/HoldTheFuckingPosition/PIV1/tree/e2565e8b1b4cdbcc92ff4974432491c644b83910). The November 30 deployed ELF is 891,816 bytes, SHA-256 `aa614ccb8b468dd07033892bc36ad8190350b2d1c10e3b7506dcb2cf99110279`. Its source and receipts were published at `058195d416e6a1d7c097da79989585ee8174bd22`. A fresh build from that review tree reproduced the November bytes. The November 30 clean build also compared GitHub's complete tree to Git object IDs and reproduced the installed bytes. [Review build and input hashes](evidence/grant-review/build.json) · [Earlier clean build](evidence/piv1-direct-reserve/github-clean-build.public.json) · [Finalized economic receipts](PIV1_DIRECT_RESERVE_TESTNET_RESULT.md)
 
-The installed candidate enforces the Testnet trial’s 15-basis-point ceiling on the exact historical book debit. It checks both the quoted pool fee and the integer inequality `(book_debit - native_output) × 10,000 ≤ book_debit × 15`. It verifies actual custody deltas after the stake-pool instruction. The public 5-lamport cost on 4,113 lamports was about 12.16 basis points. External network fees are accounted to the payer. [Reserve accounting code](../programs/piv1/src/integrations/reserve_withdrawal.rs)
+The November candidate enforces the Testnet trial’s 15-basis-point ceiling on the exact historical book debit. It checks both the quoted pool fee and the integer inequality `(book_debit - native_output) × 10,000 ≤ book_debit × 15`. It verifies actual custody deltas after the stake-pool instruction. The public 5-lamport cost on 4,113 lamports was about 12.16 basis points. External network fees are accounted to the payer. [Reserve accounting code](../programs/piv1/src/integrations/reserve_withdrawal.rs)
 
 ## Build and reproduce
 
@@ -71,7 +77,7 @@ These estimates start after capital is integrated and productive. They assume co
 
 For a hypothetical one-leg 1.5 SOL book debit at the measured ratio, the pool fee and integer conversion imply about **1,500,002 lamports** of cost before cooldown. The estimate excludes any subsequent stake reward or loss. Five single-signer transactions at the quoted 5,000 lamports each would cost **25,000 lamports** before any priority fees. Each additional leg adds initiation and collection. Stake and metadata rent at this snapshot were **844,600 + 1,006,825 = 1,851,425 lamports** per simultaneous leg, advanced by operational custody and returned on normal closure. Setup, contributions or staking transactions would have their own costs. No public funds were committed for this review. The 15-bps direct-reserve limit is approved only for the Testnet trial.
 
-To take a new observation, install the pinned client dependencies and query the finality-checked Testnet RPC. The script prints decoded public state, fee/rent observations and its scenario assumptions.
+This historical command pins the November installation and will refuse the upgraded image.
 
 ```bash
 npm ci --prefix spikes/task-0.4-jito --ignore-scripts

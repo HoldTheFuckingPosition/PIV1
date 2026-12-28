@@ -1,10 +1,42 @@
 # PIV1 rounding and direct initialization
 
-**Local candidate for A01 and A02, 28 December 2026. Public execution on HOLD.**
+## Public Testnet on 28 December 2026
+
+**Verified on Solana Testnet.** Four of six Squads member keys approved the upgrade. Execution finalized at slot 481619232. The vault completed one liquid-funded cycle and returned to Idle V3. The signer covered 1 lamport of rounding on the full position. Placement preserved the book value and high-water mark at 1,150,005,289 lamports. Direct Config V2 and Idle V3 initialization passed in an isolated Agave Bank. The existing vault was never reinitialized.
+
+A clean checkout of [source commit 04cf2b9](https://github.com/HoldTheFuckingPosition/PIV1/commit/04cf2b90105590fdf8e8c56fe93a9affe23d6fd9) reproduced the 916,744-byte sBPFv3 ELF with SHA-256 `32fa3b5a0207a9e13f1c947d75044093607385958e6a09969cf3468e20c2e43d`. The two Testnet build features, lockfiles and program authority are unchanged. The SHA-256 of the reviewed 35-path patch against the base below is `4b5d0b41ac2bedbc3f4a47451fea29c75113d7f1009507c4d4dc8cccc21a4c88`. The follow-up commit changes release documentation only.
+
+### In-place upgrade
+
+The [program](https://explorer.solana.com/address/FxJAXiBCyA6HQhA9T5yhihGJsY4WRAW5XPdsMdhhrDR?cluster=testnet) and [ProgramData](https://explorer.solana.com/address/Fr7sxef6YNEbN5k35tV3PCtG6r6CtNRY4MPNFsX2atVZ?cluster=testnet) remained under [Squads Vault 0](https://explorer.solana.com/address/7h92e5jpcFZSTqtpyUJzKMfA5jVkG6scaMk7dUKXSsbJ?cluster=testnet). The 23 observed accounts matched the earlier copy before upload. The Loader accepted the exact extension in simulation at slot 481605582. After [Buffer creation](https://explorer.solana.com/tx/43xJPX9gw78YAyE7iFdRCUxmbmEZbTrQPNb2JsbziwQ8o8NvHHTt9kgvbHCsn1Wo3meVachyPEJeMXEBfk79HFj9?cluster=testnet) and [959 finalized writes](https://explorer.solana.com/tx/4DdbeSfjiVAMKHZRxMTQQfnK6p2LRjw2VhT2z9pFmMX6cMtT9Y3de6cfGxGdyTxXkrE5MGvCt2rcDHsiB2oE7e5p?cluster=testnet), readback at slot 481618324 verified the entire ELF. The [Buffer authority](https://explorer.solana.com/tx/3HB47gnUbjVNri23m59vToJGkvgNm3ogoLm19QcSf85PxLdpKvCfebiefGPndsmsAiw94wAyGw37vps5KbihnHhN?cluster=testnet) moved to Vault 0. The [top-level extension](https://explorer.solana.com/tx/2CCvFfa1fpEgsqujxGwyoPEShFQyTdPYiQQJt4MwvnL6YuFHoEE5rvj3pitSBA9hEiRtUxMCocxReiiTurt5ccUd?cluster=testnet) at slot 481618416 grew ProgramData from 891,861 to 916,789 bytes, retaining the old ELF with a zero tail.
+
+The [Vault 0 transaction](https://explorer.solana.com/tx/awQpWejKoW5noGz6r2ywyCzk9gTXTPwrWjQ2HCTHmwWvcYn9XVMmAsj8UYiPz4WW2UJA3zTGt8Z7FYGf9913Shd?cluster=testnet) contained only Loader Upgrade. [Proposal 4](https://explorer.solana.com/tx/35cHhh8dsQJjpLQPidfEgHkNnaAqE1b4a6915BvMFaPX4zi2PzizyNkZYzVp6sa37c1ZJ7wghHxak9VmrMMwGx7?cluster=testnet) recorded four distinct approvals ([1](https://explorer.solana.com/tx/5yEhX8Dwzy34rguvRP15FqDhbRVKe68eVdio4p2FTPSW9qyU8uGMqvJKDLFkBw5AciH6HyGGUMVseNK8xazS2ZZx?cluster=testnet), [2](https://explorer.solana.com/tx/3BEZ1Dk8UwA9ZRURmZg7PRJi2FEpqorKEds74NTRPq5Z39XTnXhKMcS87xQWvuPqV5h9cxz1AyLfhdVrmEesFtrR?cluster=testnet), [3](https://explorer.solana.com/tx/Fg1WeGJPuh4HWgMcSoSgiBVjZMaSJHAmQMniodtDKyzTtKac2i4K8ERivy97Mv5zez3VQc2E6zCRdMt4BhptmgP?cluster=testnet), [4](https://explorer.solana.com/tx/ZUkqzseBFiJU2nFMZRHScy6iKW7Hmh2P8XxEPEyqi3imsW9Dp26C48dHjk9gdHjSmFNUQ44h81UdMCGkgoy6w1f?cluster=testnet)). The [execution](https://explorer.solana.com/tx/61v2zLu5Zr2wd7qoEQCvHVXanwfmvuvjQAJYxy3UL6zD8PXufUcPU2HUSCcdBdHmKRXt4hZhTQ4j9Le5PHx2FeYo?cluster=testnet) returned all 2,361,040,675 Buffer lamports to the original payer. Finalized readback at slot 481619236 verified activation, the ELF after the 45-byte header, the unchanged authority, Buffer closure and all 19 protected account observations. The five external pool accounts also matched through activation.
+
+### One functional cycle
+
+| Operation | Finalized slot | CU | Wire bytes | Verified effect |
+| --- | ---: | ---: | ---: | --- |
+| [Contribute](https://explorer.solana.com/tx/33b2Pns4TK2gN4VdEvwt9kNAYBbhrDVe6Qnr6wcsRJ94tahE88gVG3x3pKN11X1sLu83wpzY1t4MSrotRmZgphtF?cluster=testnet) | 481619293 | 149,982 | 410 | One permanent SOL credited in full to pending custody. |
+| [Prepare](https://explorer.solana.com/tx/4KccZAUcF6ZZnCBMHBBEDwWttSeuZEjUCc4xW3iUnLaa4yUJdCqqoUtoHHcB2JxrihXSHJAUQjT19sCgcG72yLM8?cluster=testnet) | 481619368 | 610,403 | 1,094 | 20,920 lamports of eligible yield. Pending liquidity funded 16,839. No withdrawal. |
+| [Settle](https://explorer.solana.com/tx/5QQUc5Gk93gkHhiG592mauVeufH7yUruBH7tn5Bjd3wwnDNH66T8B4uWZFPhwwqqiZ51frzmoTYVtvMZBZwJ63Ez?cluster=testnet) | 481619439 | 704,705 | 1,127 | HTFP received 12,341 lamports and Team Owner received 4,079. KIF received 418 before compounding. |
+| [Integrate](https://explorer.solana.com/tx/3zuAtM5TT8Akk75XKz662eRSNUPJjAgVoKqvXpjMupvdon17p6e75Ka6RBqfb85PFPtAmt6m5oDhhHUzGkTT4xjh?cluster=testnet) | 481619513 | 603,396 | 863 | Recognized the entire contribution once and returned 1 lamport from escrow. |
+| [Place with SP02](https://explorer.solana.com/tx/aEbVWMY2LYWyWkyCoKk54H84Yr4ph5wdS6V69WisFXzSvYcxHxvhJSCVgojHTf1e1TvvwHnQZ5NSmLivYx7NjbY?cluster=testnet) | 481619586 | 957,761 | 921 | Staked 999,983,372 lamports. Minimum and actual issuance were both 745,220,412 raw JitoSOL units. |
+
+The gross split allocated 12,342 lamports to HTFP (59%), 4,079 to permanent compound (19.5%), 4,079 to Team Owner (19.5%) and 418 to KIF (2%). Integer division left two lamports of split dust. The net calculation left one more lamport in escrow until integration. With no active guardians, KIF compounded 209 and carried 209. Prior earned liabilities stayed at 102.
+
+The pre-deposit pool held 4,475,683,546,497 lamports against 3,335,426,200,786 recorded units. The signed cap and actual sponsor debit were both **1 lamport**. The uncorrected full position would have been worth 1,150,005,288. Placement created no eligible yield. At finalized slot 481619605, the vault held 857,021,666 raw JitoSOL units and 1 liquid principal lamport. Cumulative contributions were 1,149,999,999 lamports. Pending, operational surplus and escrow were zero. The five separate 329,600-lamport storage reserves remained intact. The next sequence was 2.
+
+### Actual wallet accounting
+
+The upgrade used 969 transactions with 976 paid signatures. The seeded Buffer saved one signature against the estimate. ProgramData retained 64,189,600 lamports and the Squads accounts retained 3,296,000. Upgrade fees were 4,880,000 lamports and the five functional calls cost another 25,000. RPC rate limits rejected 8 Buffer submissions and 1 later submission during proposal creation. Each original expired without a receipt or fee. The payer balance and affected accounts were verified unchanged before a fresh authorized submission. No paid transaction failed.
+
+[The external payer](https://explorer.solana.com/address/5PBQruUvUg9DrMJ1onM8iM2BXxPcqjRZYmfY9Gbb6DnP?cluster=testnet) funded 3.433431276 Testnet SOL gross and received 2.361040675 back. The net decrease of 1.072390601 includes the permanent SOL, the exact correction, rent increases and network fees. No PIV1 assets paid these costs.
+
+## Local qualification
 
 The base is `f9714d1a2b6bab1106b7b3b14b386d1bc83325b1`, the verified public head at review. The development branch is `codex/piv1-rounding-v3`. The original hybrid worktree, older integration branch and [November installation evidence](PIV1_DIRECT_RESERVE_TESTNET_RESULT.md) remain separate. The newer M4 waiver covers only its historical, unverified scope. M5 remains unready and public D-114 remains suspended.
 
-**Result.** Both local corrections passed the default and Testnet host profiles, all 14 client tests and all nine candidate Bank tests. The candidate requires a 24,928-byte ProgramData extension. Projected Testnet funding is 2.433411275 SOL up front and 0.072370600 SOL after Buffer return, excluding a separately authorized lifecycle. [Unsigned plan and recovery](#unsigned-in-place-testnet-plan)
+**Local result.** Both local corrections passed the default and Testnet host profiles, all 14 client tests and all nine candidate Bank tests. The candidate required a 24,928-byte ProgramData extension. The initial Testnet budget was 2.433411275 SOL up front and 0.072370600 SOL after Buffer return, excluding a separately authorized lifecycle. [Original estimate and recovery](#historical-preflight-estimate-and-plan)
 
 ## What changes
 
@@ -34,11 +66,12 @@ cargo +1.97.1 test --locked --workspace --no-default-features \
 bash validation/direct-reserve/build-sbpfv3.sh out/candidate
 python3 validation/grant-review/replay-bank.py all
 python3 validation/grant-review/replay-bank.py strict
-node validation/grant-review/observe-testnet.cjs
-node validation/grant-review/capture-upgrade.cjs >out/finalized.json
+# Historical pre-upgrade observations only
+# node validation/grant-review/observe-testnet.cjs
+# node validation/grant-review/capture-upgrade.cjs >out/finalized.json
 ```
 
-The last two commands perform public reads only. The copy case assumes the recorded initialized V2/V3 Idle state, old program, custody, governance and dependencies, a current pool, elapsed cadence and genuine positive yield. Retain the snapshot used for exact replay. A subsequent observation can differ or fail these assumptions. The other Bank cases run offline without that snapshot.
+The two commented commands performed the original public reads. Both pin the November image and will refuse the upgraded program. The copy case assumes the recorded initialized V2/V3 Idle state, old program, custody, governance and dependencies, a current pool, elapsed cadence and genuine positive yield. Retain the snapshot used for exact replay. A subsequent observation can differ or fail these assumptions. The other Bank cases run offline without that snapshot.
 
 Use the separately recorded candidate digest below. For exact replay, extract `finalized.json` from the local evidence bundle into `out/` in place of a new RPC observation.
 
@@ -69,7 +102,7 @@ The initial offline npm install lacked cached packages. Installing the pinned tr
 
 ### Whole-position receipts
 
-All five cases preserve opening value. Gain and D are in lamports. The two existing-position quotes use H = 1,000,000,000 in the shared vectors. The repeated-placement Bank case starts with additional historical SOL and independent pending funds. The live queue has only one lamport.
+All five cases preserve opening value. Gain and D are in lamports. The two existing-position quotes use H = 1,000,000,000 in the shared vectors. The repeated-placement Bank case starts with additional historical SOL and independent pending funds. The queue at the audit snapshot held only one lamport.
 
 | Local fixture | Q | A | Minted | Gain | D |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -111,12 +144,12 @@ These samples used v0 transactions with lookup tables where applicable. The test
 
 * **Fresh lifecycle.** One local SOL was integrated and staked at par. The second stayed pending. A local transfer of 1,001,000,000 lamports to the external pool reserve followed by SPL pool maintenance increased the actual book value by 1,000,000. The test used controlled local backing and left the PIV1 yield and HWM fields to the program. HTFP received 590,000 and Team Owner 195,000. Of the 20,000 KIF, 10,000 was carried and 10,000 compounded under the existing zero-active rule. Permanent compound was 195,000. After integration of the full second SOL, reinvestment preserved HWM 2,000,205,000 and two SOL of contributions, leaving one liquid lamport and Idle V3.
 * **Routing.** Zero shortfall used liquid funding. Positive cases through 1,499,999,999 lamports used the direct Testnet reserve path. Exactly 1,500,000,000 used delayed withdrawal through collection and Idle. Growth above that threshold rejected direct and admitted delayed preparation. The suite also exercised prior DEX receipts and both governed recovery incidents. The 15 bps direct ceiling remains Testnet-only. Gross allocation stays 59% HTFP, 19.5% permanent compound, 19.5% Team Owner and 2% KIF.
-* **Initialized copy.** The Bank used the archived Loader v3 ProgramData, a preloaded Vault-controlled Buffer and the observed rent schedule. It executed extension at local slot 1, a real Squads upgrade at slot 2 and activation at slot 3. It retained the same Program and local authority, checked the exact bytes and refund, and compared all 23 copied accounts before lifecycle calls. The simulated multisig used local Vault index 7 and disposable keys. Public Vault 0, index 3 and the public guardians were observed only. No public authority or Buffer upload was exercised.
+* **Initialized copy.** The Bank used the archived Loader v3 ProgramData, a preloaded Vault-controlled Buffer and the observed rent schedule. It executed extension at local slot 1, a real Squads upgrade at slot 2 and activation at slot 3. It retained the same Program and local authority, checked the exact bytes and refund, and compared all 23 copied accounts before lifecycle calls. The simulated multisig used local Vault index 7 and disposable keys. Public Vault 0, index 3 and the public guardians were observed only. That local test exercised no public authority or Buffer upload.
 * **Copy lifecycle.** The Bank used the captured Clock epoch and timestamp, pool and balances. A subsequent local one-SOL contribution remained pending through preparation. Observed gross yield of 20,920 funded a target of 16,839 from pending liquidity. Net payouts were 12,341 and 4,079. The 418 KIF split into 209 carry and 209 compound. Prior earned liability stayed 102. One escrow lamport returned at integration. Sequence advanced to 2, contributions to 1,149,999,999 and HWM to 1,150,005,289. Placing 999,983,372 minted 745,220,412 units and cost the signer one lamport plus its separate fee. Final historical custody was 857,021,666 units and one liquid lamport. Eligible yield from the placement was zero and the distribution was Idle.
 
-## Unsigned in-place Testnet plan
+## Historical preflight estimate and plan
 
-**HOLD.** No public action is authorized by this report. Historical spending decisions, receipts and past approvals cannot be reused.
+This section preserves the assumptions made before the public run. The verified outcome above takes precedence.
 
 ### Verified public opening
 
@@ -136,7 +169,7 @@ Read-only observations used finalized slots 481593090 and 481595707 on 28 Decemb
 
 Historical custody held 111,801,254 units and one liquid lamport worth 150,021,918. HWM was 150,000,998 and cumulative contributions 149,999,999. Pending, prior yield, escrow, operational surplus and KIF carry were zero. Earned liability and economic KIF cash were both 102. Each of five native accounts retained 329,600 lamports separately. The one-lamport queue alone issues zero units.
 
-### Estimate and approvals required
+### Original estimate and approval requirements
 
 Finalized Testnet rent queries at slots 481598070–481598073 and an observed 5,000 lamports per signature give the following estimate. The fee model uses one combined payer and writer for writes, two signatures for Buffer creation, one each for handoff and extension, and two per Squads action. With November's 956-byte payloads there are 959 writes, 969 transactions and 977 signatures in this upgrade estimate. No funding transfers, failed attempts, priority fees or optional governance account closures are assumed.
 
@@ -158,4 +191,4 @@ Only network fees are expended in this estimate. The other retained amounts fund
 5. **Validate only under separate functional authority.** Requote from fresh Clock, custody, pending balance, HWM and actual pool. For the path rehearsed here, budget an optional external one-SOL Testnet contribution as permanent principal, five single-signer messages at about 25,000 lamports total, and the separately signed SP02 correction. An additional sponsor signature adds about 5,000. The cap must be selected for that quote. No correction may exceed D. Verify the full pending credit, genuinely eligible yield and cadence, prepare using the actual shortfall, reconcile settlement and KIF, integrate once, then place the recognized queue only when productive. Without the additional contribution the observed shortfall was 16,839 and requires its own direct-route quote. Reassess the route if anything changes. Never force a cycle. Verify events against account deltas, all fees, receipts, Idle status, contributions, HWM, residual queue and unchanged immediately eligible yield from staking.
 6. **Stop and recovery.** On uncertainty enter UNKNOWN/HOLD. Reconcile the original signature and actual finalized accounts before any dependent action. No automatic resend, replacement or receipt adoption. A failed stage leaves the prior executable in place until a successful upgrade. Verify any extension and Buffer authority, and obtain scoped authorization for recovery or closure to the approved address. After activation, halt on a mismatch. A return to a compatible verified image requires a separate reviewed Buffer, budget and four-of-six proposal. It cannot reverse economic history or reclaim the extension automatically.
 
-**OPEN / unrun.** Public upload, live governance, signing with real keys, functional transactions, Mainnet, publication and production cost policy remain outside this run. No other audit recommendation was adopted. The pre-guardian production rule and any future minimum remain open. The provisional atomic start fits the tested budget. New contributions can invalidate an opening quote and tiny productive starts can delay eligibility. No unresolved choice required a change to the accepted economics.
+**OPEN.** Mainnet, final acceptance and production cost policy remain outside this qualification. No other audit recommendation was adopted. The pre-guardian production rule and any future minimum remain open. The provisional atomic start fits the tested budget. New contributions can invalidate an opening quote and tiny productive starts can delay eligibility. No unresolved choice required a change to the accepted economics.
