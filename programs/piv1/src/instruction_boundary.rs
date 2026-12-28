@@ -118,7 +118,11 @@ fn dispatch<'info>(
     if data.get(..8).is_some_and(|s| s == PREPARE_DISTRIBUTION_SELECTOR || s == PREPARE_WITHDRAWAL_SELECTOR) {
         return crate::distribution_preparation_execution::process_instruction(program, accounts, data);
     }
-    use crate::instructions::stake_pending_sol::STAKE_PENDING_SOL_SELECTOR;
+    use crate::instructions::stake_pending_sol::{STAKE_PENDING_SOL_SELECTOR,
+        SPONSORED_STAKE_SELECTOR, BOOTSTRAP_AND_STAKE_SELECTOR};
+    if data.get(..8).is_some_and(|s| s == SPONSORED_STAKE_SELECTOR || s == BOOTSTRAP_AND_STAKE_SELECTOR) {
+        return crate::principal_deposit_execution::process_sponsored(program, accounts, data);
+    }
     if data.get(..8) == Some(STAKE_PENDING_SOL_SELECTOR.as_slice()) {
         return crate::principal_deposit_execution::process_instruction(program, accounts, data);
     }

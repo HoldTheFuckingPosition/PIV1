@@ -478,6 +478,14 @@ impl ActiveDistribution {
         Self::idle_with_summary(bump, None)
     }
 
+    /// Fresh vaults start with the full recovery layout. Keep new_idle and
+    /// historical encodings unchanged for existing V1 and V2 rounds.
+    pub fn new_idle_v3(bump: u8) -> Self {
+        let mut round = Self::new_idle(bump);
+        round.version = Self::RECOVERY_VERSION;
+        round
+    }
+
     /// Returns the unassigned portion of the immutable withdrawal target.
     pub fn remaining_withdrawal_target_units(&self) -> Piv1Result<u64> {
         self.fixed_jitosol_withdrawal_target_units

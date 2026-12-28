@@ -15,7 +15,7 @@ use crate::{accounts::{authenticate_fixed_accounts, rent_floor, seeds, FixedAcco
     instructions::bootstrap_initial_contributions::decode_initial_bootstrap,
     integrations::jito_identity::{authenticate_jito_identity, AuthenticatedJitoIdentity,
         DeclaredJitoKeys, JitoIdentityAccountInfos},
-    state::{bootstrap::bootstrap_with_valuation, PivConfig},
+    state::{bootstrap::bootstrap_with_valuation, reconciliation::EconomicCustodyObservation, ActiveDistribution, PivConfig},
     state_persistence::{commit_state_writes, PreparedStateWrite, StateEnvelope},
 };
 
@@ -59,23 +59,32 @@ fn dispatch<'info>(program: &Pubkey, accounts: &[AccountInfo<'info>], data: &[u8
     let mut prepared = prepare(program, &clock, &rent, accounts)?;
     let prepared = prepared.as_mut();
     preflight_borrows(accounts, &prepared.movements)?;
-    for movement in &prepared.movements {
-        let bump = [movement.bump]; let signer = [movement.seed, &bump];
-        let infos = if movement.source == 8 {
-            vec![accounts[8].clone(), accounts[MINT].clone(), accounts[7].clone(),
-                accounts[AUTHORITY].clone(), accounts[TOKEN].clone()]
-        } else { vec![accounts[2].clone(), accounts[3].clone(), accounts[SYSTEM].clone()] };
-        invoker(&movement.instruction, &infos, &[&signer])?;
-        prepared.records[movement.source] = movement.source_after.clone();
-        prepared.records[movement.destination] = movement.destination_after.clone();
-        verify_records(accounts, &prepared.records)?;
-    }
+    execute_movements(accounts, &mut prepared.records, &prepared.movements, false, &mut invoker)?;
     // Metadata/rent reauthentication only: old Config still names pending
     // obligations until the staged transition is committed. Exact transfer
     // records and the prevalidated new Config prove the resulting obligations.
     let _ = authenticate_fixed_accounts(program, &rent, roles(accounts)).map_err(error)?;
     commit_state_writes(program, &rent, [(&prepared.write, &accounts[0])]).map_err(error)?;
     emit(prepared.event); Ok(())
+}
+
+pub(crate) fn execute_movements<'info>(
+    accounts: &[AccountInfo<'info>], records: &mut [AccountRecord], movements: &[Movement],
+    placement: bool,
+    invoker: &mut impl FnMut(&Instruction, &[AccountInfo<'info>], &[&[&[u8]]]) -> ProgramResult,
+) -> ProgramResult {
+    for movement in movements {
+        let bump = [movement.bump]; let signer = [movement.seed, &bump];
+        let infos = if movement.source == 8 {
+            vec![accounts[8].clone(), accounts[MINT].clone(), accounts[7].clone(),
+                accounts[AUTHORITY].clone(), accounts[TOKEN].clone()]
+        } else { vec![accounts[2].clone(), accounts[3].clone(), accounts[SYSTEM].clone()] };
+        invoker(&movement.instruction, &infos, &[&signer])?;
+        records[movement.source] = movement.source_after.clone();
+        records[movement.destination] = movement.destination_after.clone();
+        verify_records(accounts, records, placement)?;
+    }
+    Ok(())
 }
 
 fn roles<'a, 'info>(a: &'a [AccountInfo<'info>]) -> FixedAccountInfos<'a, 'info> {
@@ -94,12 +103,12 @@ fn distinct_accounts(accounts: &[AccountInfo<'_>]) -> ProgramResult {
 
 // Hash borrowed buffers so a large validator list/program cannot grow the heap.
 #[derive(Clone, Debug, Eq, PartialEq)]
-struct AccountRecord {
+pub(crate) struct AccountRecord {
     key: Pubkey, owner: Pubkey, signer: bool, writable: bool, executable: bool,
-    rent_epoch: u64, lamports: u64, data_len: usize, data_hash: [u8; 32],
+    rent_epoch: u64, pub(crate) lamports: u64, data_len: usize, pub(crate) data_hash: [u8; 32],
 }
 impl AccountRecord {
-    fn read(account: &AccountInfo<'_>) -> Result<Self, ProgramError> {
+    pub(crate) fn read(account: &AccountInfo<'_>) -> Result<Self, ProgramError> {
         let data = account.try_borrow_data().map_err(|_| error(Piv1Error::AccountBorrowFailed))?;
         Ok(Self { key: *account.key, owner: *account.owner, signer: account.is_signer,
             writable: account.is_writable, executable: account.executable, rent_epoch: account.rent_epoch,
@@ -107,13 +116,17 @@ impl AccountRecord {
             data_len: data.len(), data_hash: hash(&data).to_bytes() })
     }
 }
-fn verify_records(accounts: &[AccountInfo<'_>], expected: &[AccountRecord]) -> ProgramResult {
-    for (account, record) in accounts.iter().zip(expected) {
+pub(crate) fn verify_records(accounts: &[AccountInfo<'_>], expected: &[AccountRecord], placement: bool) -> ProgramResult {
+    if accounts.len() != expected.len() { return Err(error(Piv1Error::InvalidAccountSize)); }
+    for (index, (account, record)) in accounts.iter().zip(expected).enumerate() {
+        // The large validator list is never passed to System or Token. During
+        // atomic placement its full digest is checked after the pool CPI.
+        if placement && index == 15 { continue; }
         if AccountRecord::read(account)? != *record { return Err(error(Piv1Error::ContributionObservationMismatch)); }
     }
     Ok(())
 }
-struct Movement {
+pub(crate) struct Movement {
     instruction: Instruction, source: usize, destination: usize, seed: &'static [u8], bump: u8,
     source_after: AccountRecord, destination_after: AccountRecord,
 }
@@ -148,23 +161,40 @@ fn prepare(program: &Pubkey, clock: &Clock, rent: &Rent, accounts: &[AccountInfo
     if **accounts[MINT].try_borrow_lamports().map_err(|_| error(Piv1Error::AccountBorrowFailed))?
         < rent_floor(rent, Mint::LEN).map_err(error)? { return Err(error(Piv1Error::AccountRentDeficit)); }
     if !accounts[0].is_writable { return Err(error(Piv1Error::AccountNotWritable)); }
-    let sol = config.accounted_pending_sol_lamports; let tokens = config.accounted_pending_jitosol_units;
+    let mut next = Box::new(config.clone());
+    let records: Vec<_> = accounts.iter().map(AccountRecord::read).collect::<Result<_, _>>()?;
+    let (_, movements, event) = plan_initial(&mut next, authenticated.distribution(), before,
+        &protocol, clock, accounts, &records)?;
+    // An uninvested or zero-book opening must remain pending and retryable.
+    // IB02 can establish the first positive position in this same transaction.
+    if event.contribution_value_lamports == event.integrated_sol_lamports {
+        return Err(error(Piv1Error::InvalidBootstrapState));
+    }
+    let write = PreparedStateWrite::new(program, *accounts[0].key,
+        StateEnvelope::config(config).map_err(error)?, StateEnvelope::config(&next).map_err(error)?).map_err(error)?;
+    Ok(Box::new(PreparedBootstrap { records, movements, write, event }))
+}
+
+/// Stage the single recognition and same-asset transfers for either entry point.
+/// The caller commits the final Config only after all of its CPIs have reconciled.
+#[inline(never)]
+pub(crate) fn plan_initial(
+    next: &mut PivConfig, round: &ActiveDistribution, before: EconomicCustodyObservation,
+    protocol: &AuthenticatedJitoIdentity, clock: &Clock, accounts: &[AccountInfo<'_>], records: &[AccountRecord],
+) -> Result<(EconomicCustodyObservation, Vec<Movement>, InitialContributionsBootstrapped), ProgramError> {
+    let sol = next.accounted_pending_sol_lamports; let tokens = next.accounted_pending_jitosol_units;
     let mut after = before;
     after.pending_sol.lamports = after.pending_sol.lamports.checked_sub(sol).ok_or(overflow())?;
     after.principal_sol.lamports = after.principal_sol.lamports.checked_add(sol).ok_or(overflow())?;
     after.pending_jitosol_units = after.pending_jitosol_units.checked_sub(tokens).ok_or(overflow())?;
     after.principal_jitosol_units = after.principal_jitosol_units.checked_add(tokens).ok_or(overflow())?;
-    let mut next = Box::new(config.clone());
-    let result = bootstrap_with_valuation(&mut next, authenticated.distribution(), before, after,
-        |units| current_book_value(&protocol, clock, units)).map_err(error)?;
-    let write = PreparedStateWrite::new(program, *accounts[0].key,
-        StateEnvelope::config(config).map_err(error)?, StateEnvelope::config(&next).map_err(error)?).map_err(error)?;
-    let records: Vec<_> = accounts.iter().map(AccountRecord::read).collect::<Result<_, _>>()?;
-    let mut expected = records.clone(); let mut movements = Vec::with_capacity(2);
+    let result = bootstrap_with_valuation(next, round, before, after,
+        |units| current_book_value(protocol, clock, units)).map_err(error)?;
+    let mut expected = records.to_vec(); let mut movements = Vec::with_capacity(2);
     if sol != 0 {
         expected[2].lamports = after.pending_sol.lamports; expected[3].lamports = after.principal_sol.lamports;
         movements.push(Movement { instruction: system_instruction::transfer(accounts[2].key, accounts[3].key, sol),
-            source: 2, destination: 3, seed: seeds::PENDING_SOL, bump: config.bumps.pending_sol_vault,
+            source: 2, destination: 3, seed: seeds::PENDING_SOL, bump: next.bumps.pending_sol_vault,
             source_after: expected[2].clone(), destination_after: expected[3].clone() });
     }
     if tokens != 0 {
@@ -175,12 +205,12 @@ fn prepare(program: &Pubkey, clock: &Clock, rent: &Rent, accounts: &[AccountInfo
         movements.push(Movement { instruction: spl_token::instruction::transfer_checked(&spl_token::ID,
             accounts[8].key, accounts[MINT].key, accounts[7].key, accounts[AUTHORITY].key, &[], tokens,
             protocol.mint().decimals)?, source: 8, destination: 7, seed: seeds::AUTHORITY,
-            bump: config.bumps.piv_authority, source_after: expected[8].clone(), destination_after: expected[7].clone() });
+            bump: next.bumps.piv_authority, source_after: expected[8].clone(), destination_after: expected[7].clone() });
     }
-    Ok(Box::new(PreparedBootstrap { records, movements, write, event: InitialContributionsBootstrapped {
+    Ok((after, movements, InitialContributionsBootstrapped {
         config: *accounts[0].key, integrated_sol_lamports: result.integrated_sol_lamports,
         integrated_jitosol_units: result.integrated_jitosol_units,
-        contribution_value_lamports: result.contribution_value_lamports } }))
+        contribution_value_lamports: result.contribution_value_lamports }))
 }
 
 #[inline(never)]

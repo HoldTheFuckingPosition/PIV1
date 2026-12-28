@@ -176,7 +176,7 @@ fn build_model(
 // Bound large construction temporaries to separate frames. This is not an SBF
 // stack/heap budget proof; no target build or runtime execution occurs here.
 #[inline(never)]
-fn boxed_idle(bump: u8) -> Box<ActiveDistribution> { Box::new(ActiveDistribution::new_idle(bump)) }
+fn boxed_idle(bump: u8) -> Box<ActiveDistribution> { Box::new(ActiveDistribution::new_idle_v3(bump)) }
 
 #[inline(never)]
 fn derive_topology(program: &Pubkey, guardian_keys: &[Pubkey; 6])
@@ -185,7 +185,7 @@ fn derive_topology(program: &Pubkey, guardian_keys: &[Pubkey; 6])
     use GenesisTargetRole as R;
     let fixed = |seed, role, owner, size| derive_target(program, &[seed], role, owner, size);
     let config_target = fixed(seeds::CONFIG, R::Config, *program, PivConfig::SPACE)?;
-    let round = fixed(seeds::DISTRIBUTION, R::ActiveDistribution, *program, ActiveDistribution::SPACE)?;
+    let round = fixed(seeds::DISTRIBUTION, R::ActiveDistribution, *program, ActiveDistribution::RECOVERY_SPACE)?;
     let registry_target = fixed(GUARDIAN_REGISTRY_SEED, R::GuardianRegistry, *program, GuardianRegistry::SPACE)?;
     let pending_sol = fixed(seeds::PENDING_SOL, R::PendingSol, system_program::ID, 0)?;
     let principal_sol = fixed(seeds::PRINCIPAL_SOL, R::PrincipalSol, system_program::ID, 0)?;

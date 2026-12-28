@@ -200,7 +200,7 @@ fn assert_fixture(actual: &Fixture, before: &Fixture) {
     let mut a = actual.clone(); let mut b = before.clone();
     a.rent.exemption_threshold = 0.0; b.rent.exemption_threshold = 0.0; assert_eq!(a, b);
 }
-fn sizes() -> [usize;16] { [1014,891,210,84,84,84,84,84,84,0,0,0,0,0,165,165] }
+fn sizes() -> [usize;16] { [1014,1199,210,84,84,84,84,84,84,0,0,0,0,0,165,165] }
 fn floor(slot: usize) -> u64 { (128 + sizes()[slot] as u64) * 3480 * 2 }
 fn funding(slot: usize, balance: u64) -> u64 {
     if sizes()[slot] == 0 { floor(slot) } else { floor(slot).saturating_sub(balance) }
@@ -394,7 +394,7 @@ fn complete_bytes_match_independent_envelopes_token_layout_and_all_prefunds() {
         let model=w.f.with_infos(|a|prepare_approved_genesis_model_with_host_context(&program,a,&bytes,bootstrap(),ctx)).unwrap();
         let mut expected=vec![
             envelope(model.proposed_config(),[98,115,11,164,170,207,163,20],1014),
-            envelope(model.proposed_distribution(),[104,51,125,187,226,55,209,99],891),
+            envelope(model.proposed_distribution(),[104,51,125,187,226,55,209,99],1199),
             envelope(model.proposed_registry(),[72,14,254,2,76,233,97,92],210),
         ];
         expected.extend(model.proposed_rewards().iter().map(|r|envelope(r,[169,109,89,17,75,171,105,39],84)));
@@ -419,6 +419,18 @@ fn complete_bytes_match_independent_envelopes_token_layout_and_all_prefunds() {
         let actual_distribution: ActiveDistribution=decoded(&w.f.accounts[w.roles.targets[1]].data);
         let actual_registry: GuardianRegistry=decoded(&w.f.accounts[w.roles.targets[2]].data);
         assert_eq!(&actual_config,model.proposed_config());assert_eq!(&actual_distribution,model.proposed_distribution());
+        assert_eq!(actual_config.version, 2);
+        assert_eq!(actual_distribution.version, 3);
+        assert_eq!(actual_distribution.bump, actual_config.bumps.active_distribution);
+        assert_eq!(actual_distribution.active_sequence, actual_config.next_distribution_sequence);
+        assert_eq!(actual_distribution.active_sequence, 0);
+        actual_distribution.validate().unwrap();
+        let body = &w.f.accounts[w.roles.targets[1]].data;
+        assert_eq!(body.len(), 1199);
+        // Everything after version, bump and initialized is zero, including
+        // Idle, both summaries, swap and recovery options and unused bytes.
+        assert_eq!(body[10], 1);
+        assert!(body[11..].iter().all(|&b| b == 0));
         assert_eq!(&actual_registry,model.proposed_registry());
         for slot in 0..6 {
             let reward:GuardianReward=decoded(&w.f.accounts[w.roles.targets[slot+3]].data);

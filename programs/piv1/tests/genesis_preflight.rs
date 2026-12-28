@@ -108,7 +108,7 @@ fn assert_preserved(actual: &Fixture, before: &Fixture) {
     assert_eq!(comparable, expected);
 }
 fn expected_spaces() -> [usize;16] {
-    [PivConfig::SPACE, ActiveDistribution::SPACE, GuardianRegistry::SPACE,
+    [PivConfig::SPACE, ActiveDistribution::RECOVERY_SPACE, GuardianRegistry::SPACE,
         GuardianReward::SPACE, GuardianReward::SPACE, GuardianReward::SPACE,
         GuardianReward::SPACE, GuardianReward::SPACE, GuardianReward::SPACE, 0,0,0,0,0,165,165]
 }
@@ -162,7 +162,7 @@ fn both_runtime_ids_bind_all_targets_intended_owners_rent_and_zero_model() {
             c.cumulative_kif_claimed_lamports,c.cumulative_permanent_compound_lamports,c.cumulative_retained_dust_lamports,
             c.cumulative_zero_active_kif_compound_lamports,c.cumulative_cooldown_yield_recorded_lamports], [0;18]);
         assert_eq!((c.last_successful_preparation_at,c.last_valid_insufficient_attempt_at), (None,None));
-        assert_eq!(*result.model().proposed_distribution(),ActiveDistribution::new_idle(c.bumps.active_distribution));
+        assert_eq!(*result.model().proposed_distribution(),ActiveDistribution::new_idle_v3(c.bumps.active_distribution));
         assert_eq!(result.model().proposed_registry().guardian_keys,[key(96),key(95),key(94),key(93),key(92),key(91)]);
         assert!(result.model().proposed_rewards().iter().all(|r|
             (r.last_active_period,r.claimable_lamports,r.cumulative_earned,r.cumulative_claimed)==(None,0,0,0)));

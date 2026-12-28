@@ -114,13 +114,29 @@ function migrationInstruction(input) {
   return new TransactionInstruction({programId: new PublicKey(input.programId), keys, data: Buffer.from('PIV1MR02\x01', 'binary')});
 }
 
-function verifySources() {
-  assert(Object.keys(SOURCE_PINS).length > 0, 'unbound source');
-  for (const [file, expected] of Object.entries(SOURCE_PINS)) {
+// Separate whole profiles. Keep the November client and its default CLI
+// restricted to the archived source set, including all historical digests.
+const ROUNDING_V3_PINS = Object.freeze({
+  ...SOURCE_PINS,
+  "programs/piv1/src/events.rs": "fbe00af05126a6fd09aa8829c9863b0dc487b397b76f2bd8bde6ef17ffd29582",
+  "programs/piv1/src/genesis_model.rs": "0e3d4650d5f78fb9c2f920665f7b6cf329c53acad8513b4993c942ac558cafee",
+  "programs/piv1/src/initial_bootstrap_execution.rs": "ef6d282ae9e7d12f289cb77dce8ae87a5cfec63cee75c994adc6de90f21f060e",
+  "programs/piv1/src/instruction_boundary.rs": "a86526651cc4aa4ea5eceddbca41b529b4b72ffafe3625228542bf4ca2b56662",
+  "programs/piv1/src/instructions/stake_pending_sol.rs": "f11b3a4c5bbe817634b510a28e9a66c4d26574fc4510f8d3f08dd2855d4b0ea2",
+  "programs/piv1/src/principal_deposit_execution.rs": "a4c9e407d2cdea12c5dbc02361e7d55128ff06c8e9e53f2d5b413bf1597c4aac",
+  "programs/piv1/src/state/distribution.rs": "0ffeadb8dbfbe30ee068cdc863ef364a8d25b8926c3bf72e69735b7cc0e74ac6",
+  "programs/piv1/src/state/principal_deposit.rs": "e90d9446717aaa9e012d0cf1b5d1d2aad9cbeb93b65f17de783c6c75841a5d45",
+});
+
+function verifySources(profile = 'november') {
+  assert(['november', 'rounding-v3'].includes(profile), 'unknown source profile');
+  const pins = profile === 'november' ? SOURCE_PINS : ROUNDING_V3_PINS;
+  assert(Object.keys(pins).length > 0, 'unbound source');
+  for (const [file, expected] of Object.entries(pins)) {
     const bytes = fs.readFileSync(path.resolve(__dirname, '../..', file));
     assert.equal(createHash('sha256').update(bytes).digest('hex'), expected, `source binding: ${file}`);
   }
-  return SOURCE_PINS;
+  return pins;
 }
 
 module.exports = {PROGRAM, HISTORICAL_MIGRATION_PROGRAM, SOURCE_PINS, prepareInstruction, planPreparation,

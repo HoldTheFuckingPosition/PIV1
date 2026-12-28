@@ -434,3 +434,144 @@ fn every_account_and_mutated_protocol_field_is_checked_before_config_commit() {
         let mut expected = raw_prefix(&base, 707, 3); expected.accounts[index].data[offset] ^= 1; assert_eq!(staged.custody, expected);
     }
 }
+
+fn with_sponsor(mut f: Fixture) -> Fixture {
+    use piv1::{state::GuardianRegistry, guardian_clock_accounts::GUARDIAN_REGISTRY_DISCRIMINATOR};
+    use kif_claim_custody::{BackingAccount, envelope};
+    let (registry, bump) = Pubkey::find_program_address(&[b"guardian-registry"], &PROGRAM);
+    f.custody.edit_config(|c| {
+        c.guardian_registry = registry;
+        c.bumps.guardian_registry = bump;
+    });
+    let r = GuardianRegistry::new(bump, f.custody.config().guardian_registry_revision,
+        [key(181), key(182), key(183), key(184), key(185), key(186)]).unwrap();
+    f.custody.accounts.push(BackingAccount { key: registry, owner: PROGRAM, signer: false,
+        writable: false, executable: false, lamports: f.custody.rent.minimum_balance(GuardianRegistry::SPACE),
+        data: envelope(&r, GUARDIAN_REGISTRY_DISCRIMINATOR, GuardianRegistry::SPACE) });
+    f.custody.accounts.push(BackingAccount { key: key(198), owner: system_program::ID, signer: true,
+        writable: true, executable: false, lamports: f.custody.rent.minimum_balance(0) + 99, data: vec![] });
+    f
+}
+
+fn sponsored_data(amount: u64, cap: u64) -> [u8; 33] {
+    SponsoredStakeParameters { bootstrap: false, placement: StakePendingSolParameters {
+        native_lamports: amount, caller_minimum_pool_tokens_out: 0 },
+        maximum_sponsor_lamports: cap }.encode()
+}
+
+#[test]
+fn signed_rounding_preserves_carry_pending_hwm_and_contributions_in_both_layouts() {
+    use piv1::principal_deposit_execution::process_sponsored_with_host_callbacks as run;
+    for shared in [false, true] {
+        let mut f = principal(1_400, 0, shared);
+        f.mint.supply -= 9; // burn lag must not become the exchange rate
+        refresh(&mut f);
+        f.custody.accounts[PRINCIPAL_SOL].lamports += 37;
+        f.custody.accounts[PENDING_SOL].lamports += 45;
+        f.custody.edit_config(|c| {
+            c.next_cycle_yield_lamports = 37;
+            c.accounted_pending_sol_lamports = 45;
+        });
+        let mut staged = with_sponsor(f.clone());
+        let sponsor = staged.custody.accounts.len()-1;
+        for cap in [77, 1] {
+            let c = staged.custody.config();
+            let units = minted(&f, 700);
+            let before = value(c.accounted_historical_jitosol_units, f.pool.total_lamports, f.pool.pool_token_supply);
+            let after = value(c.accounted_historical_jitosol_units + units, f.pool.total_lamports+700, f.pool.pool_token_supply+units);
+            let correction = 700 + before - after;
+            assert!(correction <= cap);
+            let rent = staged.custody.rent.clone();
+            let mut expected = staged.custody.clone();
+            let mut calls = 0;
+            staged.custody.with_infos(|a| run(&PROGRAM, a, &sponsored_data(700, cap),
+                || Ok(f.clock.clone()), || Ok(rent), |ix, infos, seeds| {
+                    calls += 1;
+                    if ix.program_id == system_program::ID {
+                        assert_eq!(calls, 1);
+                        assert_eq!(infos.len(), 3);
+                        assert!(seeds.is_empty());
+                        assert_eq!(*infos[0].key, key(198));
+                        assert_eq!(*infos[1].key, c.principal_sol_queue);
+                        assert_eq!(*ix, anchor_lang::solana_program::system_instruction::transfer(
+                            infos[0].key, infos[1].key, correction));
+                        **infos[0].try_borrow_mut_lamports()? -= correction;
+                        **infos[1].try_borrow_mut_lamports()? += correction;
+                        Ok(())
+                    } else {
+                        assert!(infos.iter().all(|a| a.key != &key(198)));
+                        invoke(&f, 700, 0, 3, ix, infos, seeds)
+                    }
+                }, |initial, event| {
+                    assert!(initial.is_none());
+                    assert_eq!(event.sponsor, key(198));
+                    assert_eq!(event.maximum_sponsor_lamports, cap);
+                    assert_eq!(event.correction_lamports, correction);
+                    assert_eq!(event.historical_value_before_lamports, before + c.accounted_historical_sol_lamports);
+                    assert_eq!(event.historical_value_before_lamports, event.historical_value_after_lamports);
+                })).unwrap();
+            assert_eq!(calls, 1 + usize::from(correction != 0));
+            let effects = raw_prefix(&f, 700, 3);
+            for i in [RESERVE, POOL, PRINCIPAL_JITO, MINT] { expected.accounts[i] = effects.accounts[i].clone(); }
+            expected.accounts[sponsor].lamports -= correction;
+            expected.accounts[PRINCIPAL_SOL].lamports -= 700 - correction;
+            expected.edit_config(|c| {
+                c.accounted_historical_sol_lamports -= 700 - correction;
+                c.accounted_historical_jitosol_units += units;
+            });
+            assert_eq!(staged.custody, expected);
+            f.custody.accounts.clone_from_slice(&expected.accounts[..sponsor-1]);
+            f.pool.total_lamports += 700;
+            f.pool.pool_token_supply += units;
+            f.mint.supply += units;
+        }
+    }
+}
+
+#[test]
+fn sponsored_wire_and_authority_and_pool_refusals_precede_cpi() {
+    use piv1::principal_deposit_execution::process_sponsored_with_host_callbacks as run;
+    let data = sponsored_data(700, 1);
+    assert_eq!(SponsoredStakeParameters::decode(&data).unwrap().encode(), data);
+    for i in [0, 7, 8] {
+        let mut wrong = data;
+        wrong[i] ^= 1;
+        assert!(SponsoredStakeParameters::decode(&wrong).is_err());
+    }
+    assert!(SponsoredStakeParameters::decode(&data[..32]).is_err());
+    assert!(StakePendingSolParameters::decode(&data).is_err());
+    for i in 0..21 {
+        let mut f = with_sponsor(principal(700, 0, true));
+        let s = f.custody.accounts.len()-1;
+        match i {
+            0 => f.custody.accounts[s].signer = false,
+            1 => f.custody.accounts[s].writable = false,
+            2 => f.custody.accounts[s].owner = spl_token::ID,
+            3 => f.custody.accounts[s].data.push(0),
+            4 => f.custody.accounts[s].executable = true,
+            5 => f.custody.accounts[s].lamports = f.custody.rent.minimum_balance(0),
+            6 => f.custody.accounts[s].key = f.custody.accounts[3].key,
+            7 => f.custody.accounts[s].key = f.custody.config().htfp_recipient,
+            8 => f.custody.accounts[s].key = key(181),
+            9 => f.custody.accounts[s].key = key(236),
+            10 => f.custody.accounts[s].key = key(237),
+            11 => f.custody.accounts[s].key = f.pool.manager,
+            12 => f.custody.accounts[s-1].data[10] ^= 1,
+            13 => f.custody.accounts[s-1].owner = system_program::ID,
+            14 => f.clock.epoch += 1,
+            15 => f.pool.sol_deposit_fee = oracle::Fee { numerator: 1, denominator: 100 },
+            16 => f.custody.edit_config(|c| c.protected_principal_hwm_lamports += 1),
+            17 => f.mint.supply += 1,
+            18 => f.custody.edit_config(|c| c.paused = true),
+            19 => f.pool.sol_deposit_authority = Some(key(99)),
+            _ => f.custody.accounts.swap(s-2,s-1),
+        }
+        refresh(&mut f);
+        let before = f.clone();
+        let rent = f.custody.rent.clone();
+        let result = f.custody.with_infos(|a| run(&PROGRAM, a, &data, || Ok(f.clock.clone()), || Ok(rent),
+            |_,_,_| panic!("case {i} reached CPI"), |_,_| panic!("failed event")));
+        assert!(result.is_err(), "case {i}");
+        assert_eq!(f, before);
+    }
+}

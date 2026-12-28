@@ -4,6 +4,10 @@
 mod direct_reserve;
 #[cfg(feature = "strict-reserve-sbpfv3")]
 mod grant_recovery;
+#[cfg(feature = "strict-reserve-sbpfv3")]
+mod fresh_genesis;
+#[cfg(feature = "strict-reserve-sbpfv3")]
+mod local_upgrade;
 mod lifecycle_fixture;
 use lifecycle_fixture::*;
 use serde_json::{json,Value};

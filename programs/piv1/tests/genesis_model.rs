@@ -116,7 +116,7 @@ fn all_target_addresses_owners_allocations_and_bumps_follow_the_runtime_program(
     for program in [PROGRAM, key(210)] {
         let mut f = fixture(program); let m = run(&mut f).unwrap(); assert_eq!(m.program(), program);
         let state = [(R::Config, b"config".as_slice(), PivConfig::SPACE),
-            (R::ActiveDistribution, b"distribution".as_slice(), ActiveDistribution::SPACE),
+            (R::ActiveDistribution, b"distribution".as_slice(), ActiveDistribution::RECOVERY_SPACE),
             (R::GuardianRegistry, b"guardian-registry".as_slice(), GuardianRegistry::SPACE)];
         let native = [(R::PendingSol, b"pending-sol".as_slice()), (R::PrincipalSol, b"principal-sol".as_slice()),
             (R::OperationalSol, b"operational-sol".as_slice()), (R::DistributionEscrow, b"distribution-escrow".as_slice()),
@@ -168,7 +168,7 @@ fn config_has_fixed_economics_and_every_economic_or_audit_history_is_zero() {
         c.cumulative_htfp_paid_lamports,c.cumulative_team_owner_paid_lamports,c.cumulative_kif_credited_lamports,
         c.cumulative_kif_claimed_lamports,c.cumulative_permanent_compound_lamports,c.cumulative_retained_dust_lamports,
         c.cumulative_zero_active_kif_compound_lamports,c.cumulative_cooldown_yield_recorded_lamports], [0;18]);
-    assert_eq!(*m.proposed_distribution(), ActiveDistribution::new_idle(c.bumps.active_distribution));
+    assert_eq!(*m.proposed_distribution(), ActiveDistribution::new_idle_v3(c.bumps.active_distribution));
     for r in m.proposed_rewards() {
         assert_eq!((r.last_active_period,r.claimable_lamports,r.cumulative_earned,r.cumulative_claimed), (None,0,0,0));
     }
