@@ -24,6 +24,8 @@ TESTS = {
 
 STRICT = "direct_reserve::rounding::strict_deposit_regression"
 CANDIDATE = {
+    "payment": ["fresh_genesis::htfp_payment_boundary"],
+    "routes": ["direct_reserve::readiness_routes"],
     "rounding": ["direct_reserve::rounding::legacy_deposits_and_rollback",
                  "direct_reserve::rounding::atomic_startup"],
     "genesis": ["fresh_genesis::authorized_direct_v3"],

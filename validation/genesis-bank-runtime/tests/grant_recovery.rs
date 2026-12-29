@@ -1,5 +1,6 @@
 //! D-114 local-only, signed, six-member Squads v4 recovery qualification.
 //! Each opening incident is hypothetical. No Testnet signing material is used.
+use super::direct_reserve::{rounding::place_copy, step};
 use super::*;
 use solana_instruction::AccountMeta;
 use solana_keypair::Keypair;
@@ -11,6 +12,7 @@ const LOSS: u64 = 77;
 const PROPOSAL_INDEX: u64 = 19;
 const VAULT_INDEX: u8 = 7;
 const ELF: &str = "aa614ccb8b468dd07033892bc36ad8190350b2d1c10e3b7506dcb2cf99110279";
+const DECEMBER_ELF: &str = "32fa3b5a0207a9e13f1c947d75044093607385958e6a09969cf3468e20c2e43d";
 const SQUADS_ELF: &str = "95d0811d25f9df7d21f230e34ce93fcb37d22a9b4fe1365f07cd339e9ad165f1";
 
 pub(super) struct Members {
@@ -449,14 +451,76 @@ pub(super) fn local_bank(
         Bank::new_with_paths_for_tests(g, Some(bounded()), vec![path], Some(leader))
             .wrap_with_bank_forks_for_tests();
     let bank = Bank::new_from_parent_with_bank_forks(&forks, root, leader, 1);
-    let mut clock = bank.clock();
-    clock.unix_timestamp = 1_000_000;
-    bank.set_sysvar_for_tests(&clock);
+    if g.creation_time != 1_000_000 {
+        let mut clock = bank.clock();
+        clock.unix_timestamp = 1_000_000;
+        bank.set_sysvar_for_tests(&clock);
+    }
     (bank, forks)
 }
 
 fn rd(bank: &Bank, k: Pubkey) -> AccountSharedData {
     bank.get_account(&k).unwrap()
+}
+
+// Both actual withdrawals use the same zero stake-fee, par pool. The incident
+// affects collection of the first delegation only, not the original burn.
+fn withdraw_leg(
+    bank: &Bank,
+    payer: &Keypair,
+    alt: &AddressLookupTableAccount,
+    members: &Members,
+    index: u8,
+    nonce: &mut u32,
+) -> u64 {
+    let i = u64::from(index);
+    let balances = || {
+        [
+            bank.get_balance(&source(index)),
+            units(&rd(bank, target(14))),
+            u64at(rd(bank, JITO_MINT).data(), 36),
+            pool_ratio(&rd(bank, JITO_POOL)).0,
+            pool_ratio(&rd(bank, JITO_POOL)).1,
+        ]
+    };
+    let before = balances();
+    let manager = rd(bank, key(203));
+    let operating = bank.get_balance(&target(11));
+    let result = step(
+        bank,
+        payer,
+        alt,
+        nonce,
+        if i == 0 {
+            "initiate_first"
+        } else {
+            "initiate_remaining"
+        },
+        vec![members.replace_roles(initiate(i))],
+    );
+    assert_eq!(result.status, Ok(()));
+    let logs = result.log_messages.unwrap();
+    for program in [JITO_PROGRAM, STAKE, TOKEN] {
+        assert!(logs.contains(&format!("Program {program} success")));
+    }
+    assert!(logs
+        .iter()
+        .any(|line| line.contains("WithdrawStakeWithSlippage")));
+    let assigned = rd(bank, stake(i));
+    assert_eq!(assigned.owner(), &STAKE);
+    assert_eq!(&assigned.data()[12..44], authority().as_ref());
+    assert_eq!(&assigned.data()[44..76], authority().as_ref());
+    assert_eq!(u64at(assigned.data(), 172), bank.epoch());
+    let amount = u64at(assigned.data(), 156);
+    assert!(amount > 0);
+    assert_eq!(balances(), before.map(|n| n - amount));
+    assert_eq!(rd(bank, key(203)), manager);
+    assert_eq!(assigned.lamports(), u64at(assigned.data(), 4) + amount);
+    assert_eq!(
+        operating - bank.get_balance(&target(11)),
+        assigned.lamports() - amount + rd(bank, leg(i)).lamports()
+    );
+    amount
 }
 
 fn scenario(partial: bool) {
@@ -465,7 +529,13 @@ fn scenario(partial: bool) {
     let members = Members::new();
     let (w, mut g, _) =
         super::direct_reserve::seeded_world(&payer, &other, 1_510_000_000, false, 10);
+    g.creation_time = 1_000_000;
     members.initialize(&w, &mut g);
+    let floor = g.rent.minimum_balance(0);
+    let opening_rewards = members.rewards.map(|(key, _)| g.accounts[&key].clone());
+    let opening_recipients = w.recipients.map(|k| g.accounts[&k].lamports);
+    let opening_pool = AccountSharedData::from(g.accounts[&JITO_POOL].clone());
+    assert_eq!(pool_ratio(&opening_pool), (1_000 * SOL, 1_000 * SOL, 0));
     let hist = 19 * SOL;
     let gross = if partial { 10 * SOL } else { 5 * SOL };
     let hwm = hist - gross;
@@ -526,15 +596,7 @@ fn scenario(partial: bool) {
         "prepare",
         &mut n,
     );
-    send(
-        &b,
-        &payer,
-        None,
-        &alt,
-        members.replace_roles(initiate(0)),
-        "initiate_first",
-        &mut n,
-    );
+    let first = withdraw_leg(&b, &payer, &alt, &members, 0, &mut n);
     // Build a distinct incident genesis from real prepared and assigned receipts.
     // This test starts after a hypothetical first collection with 77 lamports of loss.
     let keys: Vec<_> = g.accounts.keys().cloned().collect();
@@ -548,6 +610,9 @@ fn scenario(partial: bool) {
     let sr = u64at(leg_stake.data(), 4);
     let mr = leg_meta.lamports();
     let delegated = u64at(leg_stake.data(), 156);
+    assert_eq!(first, delegated);
+    assert_eq!(sr, g.rent.minimum_balance(200));
+    assert_eq!(mr, g.rent.minimum_balance(LEG_SIZE));
     assert_eq!(leg_stake.lamports(), sr + delegated);
     let cash = delegated - LOSS;
     let r = &mut g.accounts.get_mut(&target(1)).unwrap().data;
@@ -556,6 +621,12 @@ fn scenario(partial: bool) {
     assert_eq!(assigned == target_units, !partial);
     let pending = u64at(r, 23 + 20 * 8);
     let escrow = pending + cash;
+    assert_eq!(assigned, first);
+    assert_eq!(pending, SOL / 10);
+    assert_eq!(target_units + pending, value(gross, 8050, 10000));
+    assert_eq!(b.get_balance(&target(9)), floor);
+    assert_eq!(b.get_balance(&target(12)), floor + pending);
+    assert_eq!(b.get_balance(&target(11)), floor + 50_000_000 - sr - mr);
     // V3 stores the frozen preparation, beneficiary and HWM fields in disjoint ranges.
     // This fixture has neither a prior completed round nor a swap receipt.
     assert_eq!(r[22], 0);
@@ -589,7 +660,7 @@ fn scenario(partial: bool) {
     g.accounts.get_mut(&target(11)).unwrap().lamports += sr + mr;
     // The closed temporary accounts never enter the incident genesis.
     assert!(!g.accounts.contains_key(&stake(0)) && !g.accounts.contains_key(&leg(0)));
-    let (bank, _incident_forks) = local_bank(&g, &format!("recovery-{name}-incident"));
+    let (mut bank, forks) = local_bank(&g, &format!("recovery-{name}-incident"));
     let prior = rd(&bank, target(1));
     let cfg = rd(&bank, target(0));
     let mut args = vec![VAULT_INDEX];
@@ -605,6 +676,21 @@ fn scenario(partial: bool) {
     let intent: [u8; 32] = Sha256::digest(&ix.data).into();
     let tracked: Vec<_> = (9..16)
         .map(target)
+        .chain([
+            target(0),
+            target(2),
+            JITO_POOL,
+            JITO_MINT,
+            key(201),
+            key(202),
+            key(203),
+            source(0),
+            source(1),
+            leg(0),
+            stake(0),
+            leg(1),
+            stake(1),
+        ])
         .chain(w.recipients)
         .chain(members.rewards.iter().map(|r| r.0))
         .collect();
@@ -628,61 +714,287 @@ fn scenario(partial: bool) {
     expected[1021..1053].copy_from_slice(&intent);
     put64(&mut expected, 1053, bank.clock().unix_timestamp as u64);
     assert_eq!(after.data(), &expected);
-    let continuation = if partial {
-        send(
-            &bank,
-            &payer,
-            None,
-            &alt,
-            members.replace_roles(initiate(1)),
-            "initiate_remaining",
-            &mut n,
-        );
-        assert_eq!(u64at(rd(&bank, target(1)).data(), 241), target_units);
-        assert_eq!(u64at(rd(&bank, target(1)).data(), 241 + 10 * 8), LOSS);
-        "next_leg_assigned"
-    } else {
-        let cfg_before = Config::read(&cfg);
-        let before = w.recipients.map(|k| rd(&bank, k).lamports());
-        let net = escrow;
-        let h = value(net, 5900, 8050);
-        let t = value(net, 1950, 8050);
-        let k = value(net, 200, 8050);
-        let dust = net - h - t - k;
-        let compound = gross * 1950 / 10000;
-        send(
-            &bank,
-            &payer,
-            None,
-            &alt,
-            members.replace_roles(settle(&w)),
-            "settle",
-            &mut n,
-        );
-        assert_eq!(
-            w.recipients.map(|key| rd(&bank, key).lamports()),
-            [before[0] + h, before[1] + t]
-        );
-        send(
-            &bank,
-            &payer,
-            None,
-            &alt,
-            members.replace_roles(integrate()),
-            "integrate",
-            &mut n,
-        );
-        let final_cfg = Config::read(&rd(&bank, target(0)));
-        assert_eq!(final_cfg.n[1], hwm + compound + dust + pending);
-        assert_eq!(final_cfg.n[9], cfg_before.n[9] + pending);
-        assert_eq!(final_cfg.n[7], cfg_before.n[7] + k);
-        assert_eq!(final_cfg.n[15], cfg_before.n[15] + compound);
-        assert_eq!(rd(&bank, target(1)).data()[11], 0);
-        emit(
-            json!({"kind":"grant_recovery_settlement","net":net,"htfp":h,"team":t,"kif":k,"compound":compound,"dust":dust,"contribution":pending,"hwm_after":final_cfg.n[1]}),
-        );
-        "idle"
+    let economic = |bank: &Bank| {
+        tracked
+            .iter()
+            .copied()
+            .chain([target(1)])
+            .map(|k| bank.get_account(&k))
+            .collect::<Vec<_>>()
     };
+    let operating = floor + 50_000_000;
+    assert_eq!(bank.get_balance(&target(11)), operating);
+    assert_eq!(bank.get_balance(&target(12)), floor + escrow);
+    let mut early = Vec::new();
+    let mut second = 0;
+    if partial {
+        second = withdraw_leg(&bank, &payer, &alt, &members, 1, &mut n);
+        assert_eq!(second, target_units - assigned);
+        assert_eq!(second, 2_950_000_000);
+        assert_eq!(bank.get_balance(&target(11)), operating - sr - mr);
+        assert_eq!(bank.get_balance(&target(12)), floor + escrow);
+        let pending_leg = rd(&bank, target(1));
+        assert_eq!(u64at(pending_leg.data(), 241), target_units);
+        assert_eq!(u64at(pending_leg.data(), 241 + 10 * 8), LOSS);
+        let leader = SlotLeader {
+            id: key(246),
+            vote_address: key(247),
+        };
+        let start = bank.epoch();
+        // Advance the actual stake history. Each child must refresh its SPL
+        // validator list and pool before a genuine Stake collection attempt.
+        for epoch in start + 1..=start + FINALIZATION_EPOCH_BOUND {
+            let slot = bank.epoch_schedule().get_first_slot_in_epoch(epoch);
+            let warped = Bank::warp_from_parent(bank, leader, slot);
+            let warped = forks
+                .write()
+                .unwrap()
+                .insert(warped)
+                .clone_without_scheduler();
+            bank = Bank::new_from_parent_with_bank_forks(&forks, warped, leader, slot + 1);
+            assert_eq!(bank.epoch(), epoch);
+            let update = step(
+                &bank,
+                &payer,
+                &alt,
+                &mut n,
+                "recovery_pool_refresh",
+                vec![update_validators(), update_pool()],
+            );
+            assert_eq!(update.status, Ok(()));
+            assert_eq!(pool_ratio(&rd(&bank, JITO_POOL)).2, epoch);
+            let before = economic(&bank);
+            let result = step(
+                &bank,
+                &payer,
+                &alt,
+                &mut n,
+                "recovery_collect",
+                vec![members.replace_roles(finalize(1))],
+            );
+            let logs = result.log_messages.unwrap();
+            if result.status.is_ok() {
+                assert!(logs.contains(&format!("Program {STAKE} success")));
+                break;
+            }
+            assert_eq!(
+                result.status,
+                Err(TransactionError::InstructionError(
+                    3,
+                    InstructionError::InsufficientFunds
+                ))
+            );
+            assert!(logs
+                .iter()
+                .any(|line| line.starts_with(&format!("Program {STAKE} failed:"))));
+            assert!(before == economic(&bank));
+            early.push(epoch);
+        }
+        assert!(!early.is_empty(), "expected an early Stake refusal");
+        assert!(bank.get_account(&stake(1)).is_none() && bank.get_account(&leg(1)).is_none());
+    }
+    let count = if partial { 2 } else { 1 };
+    let net = pending + first + second - LOSS;
+    let funded = rd(&bank, target(1));
+    assert_eq!(funded.data()[11], 2);
+    assert_eq!(&funded.data()[369..699], &prior.data()[369..699]);
+    assert_eq!(&funded.data()[924..], &after.data()[924..]);
+    for (i, expected) in [
+        target_units,
+        0,
+        target_units,
+        target_units,
+        target_units,
+        target_units,
+        target_units + count * sr - LOSS,
+        count * sr,
+        count * mr,
+        0,
+        LOSS,
+        count,
+        count,
+        count,
+        net,
+        net + LOSS,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        assert_eq!(u64at(funded.data(), 241 + i * 8), expected, "counter {i}");
+    }
+    assert_eq!(bank.get_balance(&target(11)), operating);
+    assert_eq!(bank.get_balance(&target(12)), floor + net);
+    assert_eq!(
+        w.recipients.map(|k| bank.get_balance(&k)),
+        opening_recipients
+    );
+    let cfg_before = Config::read(&cfg);
+    let h = value(net, 5900, 8050);
+    let t = value(net, 1950, 8050);
+    let k = value(net, 200, 8050);
+    let dust = net - h - t - k;
+    let compound = value(gross, 1950, 10000);
+    assert_eq!(gross, h + t + k + dust + compound + LOSS);
+    send(
+        &bank,
+        &payer,
+        None,
+        &alt,
+        members.replace_roles(settle(&w)),
+        "settle",
+        &mut n,
+    );
+    assert_eq!(rd(&bank, target(1)).data()[11], 3);
+    assert_eq!(
+        w.recipients.map(|key| bank.get_balance(&key)),
+        [opening_recipients[0] + h, opening_recipients[1] + t]
+    );
+    assert_eq!(bank.get_balance(&target(12)), floor + dust);
+    assert_eq!(bank.get_balance(&target(10)), floor);
+    let settled = economic(&bank);
+    send_checked(
+        &bank,
+        &payer,
+        None,
+        &alt,
+        members.replace_roles(settle(&w)),
+        "replay_settle",
+        &mut n,
+        Some(6063),
+    );
+    assert!(settled == economic(&bank));
+
+    send(
+        &bank,
+        &payer,
+        None,
+        &alt,
+        members.replace_roles(integrate()),
+        "integrate",
+        &mut n,
+    );
+    let final_cfg = Config::read(&rd(&bank, target(0)));
+    let mut expected = cfg_before.clone();
+    expected.n = [
+        1,
+        hwm + compound + dust + pending,
+        hist - target_units,
+        dust,
+        0,
+        0,
+        0,
+        cfg_before.n[7] + k,
+        0,
+        hwm + pending,
+        gross,
+        h,
+        t,
+        cfg_before.n[7] + k,
+        0,
+        compound,
+        dust,
+        0,
+        0,
+    ];
+    assert_eq!(final_cfg, expected);
+    assert_eq!(units(&rd(&bank, target(14))), final_cfg.n[2]);
+    assert_eq!(units(&rd(&bank, target(15))), 0);
+    assert_eq!(cfg_before.n[7], 1_234);
+    for ((id, _), mut reward) in members.rewards.iter().zip(opening_rewards) {
+        if *id == members.rewards[0].0 {
+            for at in [60, 68] {
+                put64(&mut reward.data, at, cfg_before.n[7] + k);
+            }
+        }
+        assert_eq!(rd(&bank, *id), AccountSharedData::from(reward));
+    }
+    for (i, total) in [
+        floor,
+        floor + dust,
+        operating,
+        floor,
+        floor + final_cfg.n[7],
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        assert_eq!(bank.get_balance(&target(i + 9)), total);
+    }
+    let idle = rd(&bank, target(1));
+    assert_eq!(idle.data()[11], 0);
+    assert_eq!(idle.data()[22], 1);
+    let summary = [
+        0,
+        bank.clock().unix_timestamp as u64,
+        gross,
+        net - dust,
+        pending,
+        final_cfg.n[1],
+        target_units,
+        count,
+        0,
+        k,
+        0,
+    ];
+    for (i, expected) in summary.into_iter().enumerate() {
+        assert_eq!(u64at(idle.data(), 23 + i * 8), expected, "summary {i}");
+    }
+    // V3 retains the original incident and exact signed authority in history.
+    let mut history = vec![0, 1];
+    for v in [0, LOSS, 1] {
+        append(&mut history, v);
+    }
+    history.push(1);
+    history.extend(w.roles[2].key.as_ref());
+    append(&mut history, PROPOSAL_INDEX);
+    history.extend(intent);
+    history.extend(frozen);
+    history.extend(&after.data()[1053..1061]);
+    history.resize(1199 - 924, 0);
+    assert_eq!(&idle.data()[924..], &history);
+    let integrated = economic(&bank);
+    send_checked(
+        &bank,
+        &payer,
+        None,
+        &alt,
+        members.replace_roles(integrate()),
+        "replay_integrate",
+        &mut n,
+        Some(6034),
+    );
+    assert!(integrated == economic(&bank));
+
+    let (total, supply, _) = pool_ratio(&rd(&bank, JITO_POOL));
+    assert_eq!(
+        (total, supply),
+        (1_000 * SOL - target_units, 1_000 * SOL - target_units)
+    );
+    let book = value(final_cfg.n[2], total, supply) + dust;
+    assert_eq!(book, final_cfg.n[1]);
+    assert_eq!(dust, 1);
+    let place = env::var("PIV_LIFECYCLE_PIV_SHA256").unwrap() == DECEMBER_ELF;
+    if place {
+        place_copy(&bank, &payer, &alt, &mut n, dust);
+        let mut placed = final_cfg.clone();
+        placed.n[2] += dust;
+        placed.n[3] = 0;
+        assert_eq!(Config::read(&rd(&bank, target(0))), placed);
+        assert_eq!(rd(&bank, target(1)), idle);
+        let (t, s, _) = pool_ratio(&rd(&bank, JITO_POOL));
+        assert_eq!(value(placed.n[2], t, s), book);
+    }
+    emit(
+        json!({"kind":"grant_recovery_settlement","net":net,"htfp":h,"team":t,"kif":k,
+        "compound":compound,"dust":dust,"contribution":pending,"hwm_after":final_cfg.n[1],
+        "target":target_units,"assigned_legs":count,"first_delegation":first,"first_synthetic_cash":cash,
+        "synthetic_loss":LOSS,"second_collected":second,"early_refusal_epochs":early,"final_epoch":bank.epoch(),
+        "stake_rent_restored":sr*count,"metadata_rent_restored":mr*count,"operational":operating-floor,
+        "storage_rent_each":floor,"prior_kif":cfg_before.n[7],"liability":final_cfg.n[7],"carry":final_cfg.n[8],
+        "contributions":final_cfg.n[9],"verified_book":book,"before_placement_units":final_cfg.n[2],
+        "sp02":place,"next_sequence":final_cfg.n[0],"settlement_replay":6063,"integration_replay":6034,
+        "phase":"Idle"}),
+    );
     emit(
         json!({"kind":"grant_recovery","destination":if partial{"WithdrawalActive"}else{"EscrowFunded"},"synthetic_loss":LOSS,
         "assigned":assigned,"fixed_target":target_units,"pending":pending,"escrow":escrow,"prior_hwm":hwm,"stake_rent":sr,"metadata_rent":mr,
@@ -690,13 +1002,14 @@ fn scenario(partial: bool) {
         "guardian_public_keys":members.keys.iter().map(|member|member.pubkey().to_string()).collect::<Vec<_>>(),
         "approved_by":members.keys[..4].iter().map(|member|member.pubkey().to_string()).collect::<Vec<_>>(),
         "action_sha256":format!("{:x}",Sha256::digest(piv(b"PIV1RR01",&args,vec![]).data)),
-        "continuation":continuation,"program_elf":env::var("PIV_LIFECYCLE_PIV_SHA256").unwrap(),"squads_elf":SQUADS_ELF}),
+        "continuation":"idle","program_elf":env::var("PIV_LIFECYCLE_PIV_SHA256").unwrap(),"squads_elf":SQUADS_ELF}),
     );
 }
 
 #[test]
 fn genuine_squads_resumes_both_incidents() {
     let expected = env::var("PIV1_CANDIDATE_SHA256").unwrap_or_else(|_| ELF.to_owned());
+    assert!(matches!(expected.as_str(), ELF | DECEMBER_ELF));
     assert_eq!(env::var("PIV_LIFECYCLE_PIV_SHA256").unwrap(), expected);
     assert_eq!(env::var("PIV_LIFECYCLE_CALLER_SHA256").unwrap(), SQUADS_ELF);
     scenario(false);
