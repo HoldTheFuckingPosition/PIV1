@@ -17,8 +17,7 @@ impl Fixture{
         let clock=w.inner.base.clock.clone();let rent=w.inner.base.custody.rent.clone();let data=w.data();let minimum=w.minimum;
         let (_, split, _, pending, carry) = withdrawal_custody::economics(&w);
         let gap = split[0] + split[2] + split[3] - pending - carry;
-        if cfg!(feature="testnet-direct-reserve-prototype")
-            && w.inner.round().version < ActiveDistribution::SWAP_VERSION
+        if w.inner.round().version < ActiveDistribution::SWAP_VERSION
             && gap < 1_500_000_000 {
             // These downstream tests represent small delayed rounds opened by the legacy
             // program. Recreate the historical receipt using the independent state oracle.

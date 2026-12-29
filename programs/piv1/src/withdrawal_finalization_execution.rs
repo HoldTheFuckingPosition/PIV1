@@ -72,7 +72,7 @@ fn dispatch<'info>(program: &Pubkey, a: &[AccountInfo<'info>], data: &[u8], avai
 ) -> ProgramResult {
     let recovery_collection = data.get(..8) == Some(b"PIV1RC01");
     let index = if recovery_collection {
-        if !cfg!(feature = "testnet-bounded-recovery") || data.len() != 17 || data[8] != 1 {
+        if data.len() != 17 || data[8] != 1 {
             return Err(ProgramError::InvalidInstructionData);
         }
         u64::from_le_bytes(data[9..17].try_into().map_err(|_| ProgramError::InvalidInstructionData)?)
