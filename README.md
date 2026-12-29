@@ -82,7 +82,7 @@ The November 30 sBPFv3 program was 891,816 bytes. Its SHA-256 is `aa614ccb8b468d
 
 - **Reproduce the December build** using the [build and test commands](docs/PIV1_ROUNDING_AND_INITIALIZATION.md#reproduction). The guide separates public receipts, local Bank executions and outstanding checks.
 - **Understand the rules** in the [master specification](docs/PIV1_MASTER_SPEC.md). Ordinary distributions use the configured beneficiaries, six guardians and the on-chain cadence.
-- **Inspect the public Testnet vault** through the [current Testnet program](https://explorer.solana.com/address/FxJAXiBCyA6HQhA9T5yhihGJsY4WRAW5XPdsMdhhrDR?cluster=testnet). The November observation script pins the prior image.
+- **Inspect the public Testnet vault** through the [current Testnet program](https://explorer.solana.com/address/FxJAXiBCyA6HQhA9T5yhihGJsY4WRAW5XPdsMdhhrDR?cluster=testnet). Run the [December observer and route checks](docs/PIV1_TESTNET_OBSERVER.md) for finalized balances and the next eligible action.
 
 ### Build your own vault
 

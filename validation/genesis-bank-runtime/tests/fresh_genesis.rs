@@ -165,13 +165,24 @@ fn migrate(
     migrated
 }
 
-fn install(
-    legacy: bool,
+fn funded_genesis(
     members: &Members,
     payer: &Keypair,
     rent_payer: &Keypair,
-) -> [AccountSharedData; 16] {
+    htfp: Option<Pubkey>,
+) -> (World, GenesisConfig) {
     let (mut w, extras) = external_world();
+    if let Some(reserve) = htfp {
+        // Bind both the read-only witness and the destination encoded in IN02
+        // before any action is proposed. The second fixture beneficiary stays separate.
+        let original = w.recipients[0];
+        let offset = 11 + 7 * 32; // Native header and seven protocol addresses.
+        let recipient = &mut w.inner_data[offset..offset + 32];
+        assert_eq!(recipient, original.as_ref());
+        recipient.copy_from_slice(reserve.as_ref());
+        w.roles.iter_mut().find(|r| r.key == original).unwrap().key = reserve;
+        w.recipients[0] = reserve;
+    }
     for (i, (reward, _)) in members.rewards.iter().enumerate() {
         w.roles[10 + i].key = *reward;
     }
@@ -188,6 +199,16 @@ fn install(
         payer.pubkey(),
         account(system_program::id(), 10 * SOL, vec![]).into(),
     );
+    (w, g)
+}
+
+fn install(
+    legacy: bool,
+    members: &Members,
+    payer: &Keypair,
+    rent_payer: &Keypair,
+) -> [AccountSharedData; 16] {
+    let (mut w, mut g) = funded_genesis(members, payer, rent_payer, None);
     let mut sizes = SIZES;
     let label = if legacy {
         assert_eq!(
@@ -371,5 +392,276 @@ fn authorized_direct_v3() {
     assert_eq!(
         migrated, direct,
         "All 16 initialized vault accounts must match"
+    );
+}
+
+// Resolve CPI indexes against the runtime's actual message, including the
+// lookup table. A balance delta alone would not prove the escrow paid directly.
+fn settle_payment(
+    bank: &Bank,
+    payer: &Keypair,
+    alt: &AddressLookupTableAccount,
+    nonce: &mut u32,
+    settlement: Instruction,
+    [reserve, team]: [Pubkey; 2],
+) -> (u64, u64) {
+    use solana_transaction::TransactionVerificationMode;
+    let tx = direct_reserve::signed_request(bank, payer, alt, nonce, vec![settlement]);
+    assert_eq!(tx.signatures.len(), 1);
+    let wire = bincode::serialized_size(&tx).unwrap();
+    assert!(wire <= 1232);
+    let verified = bank
+        .verify_transaction(tx, TransactionVerificationMode::FullVerification)
+        .unwrap();
+    let keys = verified.message().account_keys();
+    assert_eq!(keys[0], payer.pubkey());
+    let batch = bank.prepare_sanitized_batch(std::slice::from_ref(&verified));
+    let (mut results, _) = bank.load_execute_and_commit_transactions(
+        &batch,
+        ExecutionRecordingConfig::new_single_setting(true),
+        &mut Default::default(),
+        Some(65_536),
+    );
+    let receipt = results.remove(0).unwrap();
+    assert_eq!(receipt.status, Ok(()), "{:?}", receipt.log_messages);
+    assert_eq!(receipt.fee_details.total_fee(), 5_000);
+    let calls = &receipt.inner_instructions.as_ref().unwrap()[3];
+    let flows = [
+        (12, reserve, 12_341),
+        (12, team, 4_079),
+        (12, target(13), 418),
+        (13, target(10), 209),
+    ];
+    assert_eq!(calls.len(), flows.len());
+    for (call, (src, dest, n)) in calls.iter().zip(flows) {
+        let ix = &call.instruction;
+        assert_eq!(call.stack_height, 2);
+        assert_eq!(keys[ix.program_id_index as usize], system_program::id());
+        assert_eq!(ix.accounts.len(), 2);
+        assert_eq!(keys[ix.accounts[0] as usize], target(src));
+        assert_eq!(keys[ix.accounts[1] as usize], dest);
+        assert_eq!(ix.data, transfer(&target(src), &dest, n).data);
+    }
+    (receipt.executed_units, wire)
+}
+
+// Isolated payment boundary only. The published Devnet identifiers are public
+// derivation vectors. This Bank neither installs nor calls an HTFP program.
+#[test]
+fn htfp_payment_boundary() {
+    const DECEMBER: &str = "32fa3b5a0207a9e13f1c947d75044093607385958e6a09969cf3468e20c2e43d";
+    const HTFP: Pubkey = Pubkey::from_str_const("EhBgdnHGhqpis7RruUvfo65yYFMTwsQE2i2K7ZrL1Svt");
+    const GROSS: u64 = 20_920;
+    assert_eq!(env::var("PIV_LIFECYCLE_PIV_SHA256").unwrap(), DECEMBER);
+    let (reserve, bump) = Pubkey::find_program_address(&[b"sol-vault"], &HTFP);
+    assert_eq!(
+        reserve,
+        Pubkey::from_str_const("2p6pnV9C7PvemJTdezWVGBGqouFhXxJsgU6B3ow6edU1")
+    );
+    let members = Members::new();
+    let payer = Keypair::new();
+    let rent_payer = Keypair::new();
+    let (w, mut g) = funded_genesis(&members, &payer, &rent_payer, Some(reserve));
+    let team = w.recipients[1];
+    assert_ne!(team, reserve);
+    let alt = table(&mut g, w.roles.iter().map(|r| r.key).collect());
+    let (bank, _forks) = local_bank(&g, "htfp-payment");
+    let get = |k| bank.get_account(&k).unwrap();
+    let floor = bank.rent_collector().rent.minimum_balance(0);
+    let opening = get(reserve);
+    assert_eq!(opening.owner(), &system_program::id());
+    assert!(!opening.executable() && opening.data().is_empty());
+    assert_eq!(opening.lamports(), floor);
+    assert!(bank.get_account(&HTFP).is_none());
+    let mut nonce = 0;
+    let action = approve_action(
+        &bank,
+        &w,
+        &members,
+        &payer,
+        &alt,
+        initializer(&w),
+        &mut nonce,
+    );
+    send(
+        &bank,
+        &rent_payer,
+        Some(&members.keys[0]),
+        &alt,
+        action,
+        "execute",
+        &mut nonce,
+    );
+    assert_eq!(get(w.roles[3].key).data()[48], 5);
+    assert_idle(&get(target(1)), 3, 1199);
+    let initial = targets(&bank, &w);
+    let pristine = Config::read(&initial[0]);
+    assert_eq!(pristine.prefix[8], 2);
+    assert_eq!(pristine.n, [0; 19]);
+
+    // At par, one SOL buys one part in 1001 of the pool. Raising the
+    // external backing by 1001 * GROSS realizes the exact desired book gain.
+    let mut deposit = deposit_sol(SOL);
+    deposit.accounts[4].pubkey = payer.pubkey();
+    let bootstrap = direct_reserve::rounding::sponsored(payer.pubkey(), true, SOL, SOL, 0);
+    let registry = |mut ix: Instruction| {
+        for m in &mut ix.accounts {
+            if let Some(i) = (3..9).find(|i| m.pubkey == target(*i)) {
+                m.pubkey = w.roles[7 + i].key;
+            }
+        }
+        ix
+    };
+    for (label, ix) in [
+        ("initial-sol", deposit.clone()),
+        ("bootstrap-at-par", bootstrap),
+        ("pending-sol", deposit),
+        (
+            "local-backing",
+            transfer(&payer.pubkey(), &key(202), 1001 * GROSS),
+        ),
+        ("pool-maintenance", update_pool()),
+        ("liquid-preparation", registry(cycle_prepare())),
+    ] {
+        send(&bank, &payer, None, &alt, ix, label, &mut nonce);
+    }
+    let (t, s, _) = pool_ratio(&get(JITO_POOL));
+    let prepared = targets(&bank, &w);
+    let c = Config::read(&prepared[0]);
+    assert_eq!((c.n[1], c.n[2], c.n[5]), (SOL, SOL, SOL));
+    assert_eq!(value(c.n[2], t, s) - c.n[1], GROSS);
+    let round = prepared[1].data();
+    // EscrowFunded and no prior summary. The frozen addresses follow the
+    // first V3 snapshot, slippage limit and cumulative counters.
+    assert_eq!((round[11], round[22]), (2, 0));
+    let frozen = 23 + 27 * 8 + 2 + 16 * 8;
+    assert_eq!(&round[frozen..frozen + 32], reserve.as_ref());
+    assert_eq!(&round[frozen + 32..frozen + 64], team.as_ref());
+    assert_eq!(prepared[12].lamports() - floor, 16_839);
+    assert_eq!(get(reserve), opening);
+    let team_before = get(team);
+    let settle_ix = registry(settle(&w));
+    assert!(settle_ix
+        .accounts
+        .iter()
+        .all(|m| !m.is_signer && m.pubkey != HTFP));
+    let mut redirected = settle_ix.clone();
+    redirected
+        .accounts
+        .iter_mut()
+        .find(|m| m.pubkey == reserve)
+        .unwrap()
+        .pubkey = key(220);
+    let other = get(key(220));
+    send_checked(
+        &bank,
+        &payer,
+        None,
+        &alt,
+        redirected,
+        "refuse-redirect",
+        &mut nonce,
+        Some(6000),
+    );
+    assert_eq!(targets(&bank, &w), prepared);
+    assert_eq!(get(key(220)), other);
+    assert_eq!(get(reserve), opening);
+    assert_eq!(get(team), team_before);
+
+    let (cu, wire) = settle_payment(
+        &bank,
+        &payer,
+        &alt,
+        &mut nonce,
+        settle_ix.clone(),
+        w.recipients,
+    );
+    let settled = targets(&bank, &w);
+    assert_eq!(settled[1].data()[11], 3);
+    assert_eq!(settled[12].lamports() - floor, 1);
+    let mut credited = opening.clone();
+    credited.set_lamports(opening.lamports() + 12_341);
+    assert_eq!(get(reserve), credited);
+    let mut team_after = team_before.clone();
+    team_after.set_lamports(team_before.lamports() + 4_079);
+    assert_eq!(get(team), team_after);
+    send_checked(
+        &bank,
+        &payer,
+        None,
+        &alt,
+        settle_ix,
+        "refuse-repeat-payment",
+        &mut nonce,
+        Some(6063),
+    );
+    assert_eq!(targets(&bank, &w), settled);
+    send(
+        &bank,
+        &payer,
+        None,
+        &alt,
+        integrate(),
+        "integrate",
+        &mut nonce,
+    );
+
+    let final_accounts = targets(&bank, &w);
+    let c = Config::read(&final_accounts[0]);
+    assert_eq!(c.prefix, pristine.prefix);
+    assert_eq!(c.tail, pristine.tail);
+    assert_eq!(
+        c.n,
+        [
+            1,
+            2 * SOL + 4_291,
+            SOL,
+            SOL - 16_629,
+            0,
+            0,
+            0,
+            0,
+            209,
+            2 * SOL,
+            GROSS,
+            12_341,
+            4_079,
+            0,
+            0,
+            4_079,
+            3,
+            209,
+            0
+        ]
+    );
+    assert_eq!(value(c.n[2], t, s) + c.n[3], c.n[1]);
+    assert_eq!(
+        c.n[11] + c.n[12] + c.n[15] + c.n[16] + c.n[17] + c.n[8],
+        GROSS
+    );
+    assert_eq!(final_accounts[1].data()[11], 0);
+    assert_eq!(final_accounts[2..9], initial[2..9]);
+    assert_eq!(
+        [9, 10, 11, 12, 13].map(|i| final_accounts[i].lamports() - floor),
+        [0, c.n[3], 0, 0, c.n[8]]
+    );
+    assert_eq!(units(&final_accounts[14]), SOL);
+    assert_eq!(units(&final_accounts[15]), 0);
+    assert_eq!(get(team), team_after);
+    assert_eq!(get(reserve), credited);
+    assert_eq!(bank.rent_collector().rent.minimum_balance(0), floor);
+    let spendable = get(reserve).lamports() - floor;
+    assert_eq!(spendable, 12_341);
+    emit(
+        json!({"kind":"htfp_payment_boundary","scope":"isolated Bank, PIV1 payment only",
+        "elf_sha256":DECEMBER,"derivation_program":HTFP.to_string(),"reserve":reserve.to_string(),
+        "seed":"sol-vault","bump":bump,"team":team.to_string(),"genesis_votes":4,
+        "technical_basis":floor,"spendable_before":opening.lamports()-floor,"spendable_after":spendable,
+        "recipient_signed":false,"system_transfers":4,"receiver_cpi":false,
+        "escrow":target(12).to_string(),"settlement_wire_bytes":wire,"settlement_fee":5_000,
+        "redirect_refused":6000,"replay_refused":6063,"settlement_cu":cu,
+        "gross":c.n[10],"htfp":c.n[11],"team_paid":c.n[12],"permanent":c.n[15],
+        "kif_compound":c.n[17],"kif_carry":c.n[8],"retained_dust":c.n[16],
+        "contributions":c.n[9],"hwm":c.n[1],"idle":true}),
     );
 }

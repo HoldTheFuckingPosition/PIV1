@@ -9,7 +9,7 @@ const MAINNET_RATIO: (u64, u64) = (9_756_406_519_054_302, 7_396_813_286_900_396)
 const PAR: (u64, u64) = (1_000 * SOL, 1_000 * SOL);
 const EXISTING: u64 = 111_801_254;
 
-fn sponsored(sponsor: Pubkey, initial: bool, amount: u64, minimum: u64, cap: u64) -> Instruction {
+pub(crate) fn sponsored(sponsor: Pubkey, initial: bool, amount: u64, minimum: u64, cap: u64) -> Instruction {
     let mut ix = compound_deposit(amount, minimum);
     ix.data[..8].copy_from_slice(if initial { b"PIV1IB02" } else { b"PIV1SP02" });
     append(&mut ix.data, cap);
@@ -618,7 +618,7 @@ pub(crate) fn fresh_start(
 
 // Exercise the same byte-level oracle on a separate copy of the public
 // accounts. Never derive the cap from an RPC at signing time in a live client.
-pub(super) fn place_copy(
+pub(crate) fn place_copy(
     bank: &Bank,
     payer: &Keypair,
     alt: &AddressLookupTableAccount,

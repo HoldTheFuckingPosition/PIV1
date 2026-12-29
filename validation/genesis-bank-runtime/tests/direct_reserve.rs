@@ -31,7 +31,7 @@ pub(super) fn direct() -> Instruction {
     piv(b"PIV1RS01", &[], a)
 }
 
-fn signed_request(
+pub(crate) fn signed_request(
     bank: &Bank,
     payer: &Keypair,
     alt: &AddressLookupTableAccount,
@@ -72,7 +72,7 @@ fn signed_request(
     VersionedTransaction::try_new(message, &[payer]).unwrap()
 }
 
-fn step(
+pub(crate) fn step(
     bank: &Bank,
     payer: &Keypair,
     alt: &AddressLookupTableAccount,
@@ -842,3 +842,13 @@ pub(super) mod rounding;
 #[cfg(feature = "strict-reserve-sbpfv3")]
 #[path = "testnet_copy.rs"]
 mod testnet_copy;
+
+#[cfg(feature = "strict-reserve-sbpfv3")]
+#[path = "readiness_routes.rs"]
+mod readiness;
+
+#[cfg(feature = "strict-reserve-sbpfv3")]
+#[test]
+fn readiness_routes() {
+    readiness::compare_dispatch();
+}
