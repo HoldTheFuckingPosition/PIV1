@@ -3,8 +3,6 @@
 //! illustrative 1/1000 fee. No public account is loaded or modified.
 use super::*;
 
-const DECEMBER: &str = "32fa3b5a0207a9e13f1c947d75044093607385958e6a09969cf3468e20c2e43d";
-const DEFAULT: &str = "2cd389fd4c911b31a107bfda801edd48e3fa3df8a0845c72b9e82ec539b7d225";
 const DUE: u64 = 16_839;
 
 fn small_position(g: &mut GenesisConfig, pending: u64) {
@@ -39,17 +37,17 @@ fn small_position(g: &mut GenesisConfig, pending: u64) {
 
 pub(super) fn compare_dispatch() {
     let digest = env::var("PIV1_CANDIDATE_SHA256").unwrap();
-    let profile = match digest.as_str() {
-        DECEMBER => "december",
-        DEFAULT => "default",
-        _ => panic!("unrecognized dispatcher image"),
-    };
-    let prototype = profile == "december";
+    // replay-bank.py binds each profile to its independently verified ELF.
+    let profile = env::var("PIV1_BANK_PROFILE").unwrap();
+    let cap = if profile == "default" { 0 } else { cost_cap() };
     for gap in [
         0,
         1,
         2,
         100,
+        199,
+        200,
+        210,
         1_000,
         DUE,
         LIMIT_SHORTFALL - 1,
@@ -68,7 +66,7 @@ pub(super) fn compare_dispatch() {
         put64(pool, 410, 1);
         // At the direct reference point, put all but 16,820 spendable
         // lamports in delegated stake. The pool remains fully backed.
-        let refill = u64::from(gap == DUE && prototype);
+        let refill = u64::from(gap == DUE && cap != 0);
         if refill != 0 {
             let reserve = g.accounts.get_mut(&key(202)).unwrap();
             let moved = reserve.lamports - STAKE_RENT - 16_820;
@@ -182,10 +180,24 @@ pub(super) fn compare_dispatch() {
         if gap < LIMIT_SHORTFALL {
             run(&bank, "PW01", prepare(), code(6074));
         }
-        let reserve_error = match gap {
-            _ if !prototype => Some(InstructionError::InvalidInstructionData),
-            0 | 1 | LIMIT_SHORTFALL.. => code(6074),
-            2 | 100 | 1_000 => code(6077),
+        // Independent expected (spend, exact debit, fee units, SOL proceeds).
+        // Keep inadmissible quotes separate from the resulting zero movements.
+        let reference = match gap {
+            0 | 1 | LIMIT_SHORTFALL.. => None,
+            2 => Some((1, 2, 1, 0)),
+            100 => Some((74, 100, 1, 97)),
+            199 => Some((148, 199, 1, 197)),
+            200 => Some((149, 200, 1, 198)),
+            210 => Some((156, 210, 1, 207)),
+            1_000 => Some((745, 1_000, 1, 998)),
+            DUE => Some((12_549, 16_839, 13, 16_821)),
+            1_499_999_999 => Some((gap, gap, 1_500_000, 1_498_499_999)),
+            _ => panic!("missing independent quote"),
+        };
+        let reserve_error = match reference {
+            _ if cap == 0 => Some(InstructionError::InvalidInstructionData),
+            None => code(6074),
+            Some((_, d, _, o)) if o == 0 || (d - o) * 10_000 > d * cap => code(6077),
             _ => None,
         };
         let direct_open = reserve_error.is_none();
@@ -207,17 +219,23 @@ pub(super) fn compare_dispatch() {
             );
             assert_eq!(fee_units, spent.div_ceil(1_000));
             assert_eq!(output, value(spent - fee_units, total, supply));
+            assert!(output > 0 && output <= debit);
+            assert!((debit - output) * 10_000 <= debit * cap);
+            let calls = &response.inner_instructions.as_ref().unwrap()[3];
+            let mut withdrawals = calls
+                .iter()
+                .filter(|c| c.stack_height == 2 && c.instruction.data.first() == Some(&26));
+            let cpi = &withdrawals.next().unwrap().instruction;
+            assert!(withdrawals.next().is_none());
+            assert_eq!(cpi.data.len(), 17);
+            assert_eq!(u64at(&cpi.data, 1), spent);
+            assert_eq!(u64at(&cpi.data, 9), output); // exact protected minimum
             assert_eq!(supply - u64at(get(JITO_MINT).data(), 36), spent - fee_units);
             assert_eq!(
                 pool_ratio(&get(JITO_POOL)),
                 (total - output, supply - spent + fee_units, epoch)
             );
-            if gap == DUE {
-                assert_eq!(
-                    (spent, debit, fee_units, output),
-                    (12_549, 16_839, 13, 16_821)
-                );
-            }
+            assert_eq!(Some((spent, debit, fee_units, output)), reference);
         } else {
             assert_eq!((spent, debit, fee_units, output), (0, 0, 0, 0));
         }
@@ -297,7 +315,7 @@ pub(super) fn compare_dispatch() {
             assert_eq!(phase, 0);
             assert_eq!(cfg(), old);
         }
-        if gap == 1_000 {
+        if gap == 100 {
             // Advance only the local Bank. No pool update has occurred.
             let slot = bank.epoch_schedule().get_first_slot_in_epoch(epoch + 1);
             let stale = Bank::new_from_parent_with_bank_forks(&forks, bank.clone(), leader, slot);
@@ -311,7 +329,8 @@ pub(super) fn compare_dispatch() {
             fees + new_contribution + refill + operations
         );
         emit(
-            json!({"kind":"readiness_route","profile":profile,"gap":gap,"gross":gross,"due":due,
+            json!({"kind":"readiness_route","profile":profile,"elf_sha256":digest,"cap_bps":cap,"gap":gap,"gross":gross,"due":due,
+            "direct_quote":reference.map(|(n,d,f,o)| json!({"spent":n,"debit":d,"fee":f,"output":o,"cost":d-o})),
             "pending":old.n[5],"new_contribution":new_contribution,"phase_after_prepare":phase,
             "external_reserve_refill":refill,"external_operations_funding":operations,
             "spent":spent,"book_debit":debit,"fee_units":fee_units,"received":output,"cost":debit-output,

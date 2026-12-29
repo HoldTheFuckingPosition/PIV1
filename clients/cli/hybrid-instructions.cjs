@@ -128,9 +128,31 @@ const ROUNDING_V3_PINS = Object.freeze({
   "programs/piv1/src/state/principal_deposit.rs": "e90d9446717aaa9e012d0cf1b5d1d2aad9cbeb93b65f17de783c6c75841a5d45",
 });
 
+const RELEASE_PINS = Object.freeze({
+  ...ROUNDING_V3_PINS,
+  "programs/piv1/Cargo.toml": "751aba3ed25f8183f52517675622b0674d1a05f179262e32a6845cce67e6a124",
+  "programs/piv1/src/lib.rs": "d80fea64908909c8c819e306b0e594be034d5285e8a8af71fa3a001146c86ac8",
+  "programs/piv1/src/distribution_preparation_execution.rs": "57c9eed6050cf4665445000befb2a9fe4dea528e70b3dbfe5891530dc87b4ece",
+  "programs/piv1/src/integrations/reserve_withdrawal.rs": "164fa9d68eb1ee0335b379d54b2bdf9747f1e2566d1ee1cc29e2c1a766c76323",
+  "programs/piv1/src/recovery_execution.rs": "4990a7741dd06dfb205bf5e178daa166410443439af656b992400031d58bff1a",
+  "programs/piv1/src/withdrawal_finalization_execution.rs": "1a0663d9591dca620a8e6ecf5c18fdf40b04696835d4d2399ad027b36e758fb6",
+  "programs/piv1/src/instructions/prepare_distribution.rs": "cd8560e7de24432223e2cf76bee331c3206c5c212d9e920c9747beb938fc6e91",
+  "programs/piv1/src/instructions/settle_distribution.rs": "b4b6e04ec3c64097ba3d82528623af968874539eddde6994f85a0153dfd76dc2",
+  "programs/piv1/src/instructions/integrate_pending.rs": "863eb5fa77e6874d3c27fdd0a2f224b76d038d19dbac2ba4a56c6f0d172e82be",
+  "programs/piv1/src/instructions/initialize.rs": "718cb1cb92a01101ab25660a2d6155ab1051d207be06079e20d85940422aafe5",
+  "programs/piv1/src/genesis_allocation.rs": "d7878a592ad670396a9158e7cd5c1edc31f390302af373ac16d8cf69b56e968e",
+  "programs/piv1/src/squads_execution.rs": "589252b8357d76e9af61d4f4aaed7e7d54692db63bddd98ea807cee6357321fd",
+  "programs/piv1/src/squads_accounts.rs": "b5ccacf047d86666eadaf568019ac2df7318fb954d62ae87866ba284324e518b",
+  "clients/cli/principal-placement.cjs": "b132582e8fad54f8b7439202efd2847accd258db3868ffeea81627bc6eedd989",
+  "clients/cli/fresh-genesis.cjs": "2cdd6c5ad6a230beaa50ebe817378a77e96f0b30ae1abffe344ae3e4a21acf80",
+  "spikes/task-0.4-jito/package-lock.json": "a47e4310aa29ffb2ec0943626616bfefb0f0b8d7408090b360018b7e5e215e89",
+  "docs/evidence/piv1-direct-reserve/cycle.public.json": "20003e83dc53e906a1972b72060d7e4c74730f01f24dda9fb8c2b1206efe8644",
+});
+
 function verifySources(profile = 'november') {
-  assert(['november', 'rounding-v3'].includes(profile), 'unknown source profile');
-  const pins = profile === 'november' ? SOURCE_PINS : ROUNDING_V3_PINS;
+  const sources = {november:SOURCE_PINS, 'rounding-v3':ROUNDING_V3_PINS, release:RELEASE_PINS};
+  assert(typeof profile === 'string' && Object.hasOwn(sources,profile), 'unknown source profile');
+  const pins = sources[profile];
   assert(Object.keys(pins).length > 0, 'unbound source');
   for (const [file, expected] of Object.entries(pins)) {
     const bytes = fs.readFileSync(path.resolve(__dirname, '../..', file));
@@ -139,19 +161,34 @@ function verifySources(profile = 'november') {
   return pins;
 }
 
-module.exports = {PROGRAM, HISTORICAL_MIGRATION_PROGRAM, SOURCE_PINS, prepareInstruction, planPreparation,
+// The release CLI is restricted to the existing Testnet installation.
+// This verifies static declarations, never live state or signing authority.
+function planRelease(input) {
+  verifySources('release');
+  const {program,governance,custodyAddresses:v} = require('../../docs/evidence/piv1-direct-reserve/cycle.public.json');
+  assert.equal(input.programId,program);
+  assert.deepEqual(input.protocol,{validatorList:v.validator_list,reserve:v.reserve_stake,
+    managerFee:v.manager_fee_account,referrer:v.referrer_token_account},'Testnet pool accounts');
+  assert.deepEqual(input.currentGuardians,{registryRevision:'0',guardianKeys:governance.members},'Testnet guardians');
+  assert(![governance.vault,...Object.values(v)].includes(input.feePayer),'protected payer');
+  return planPreparation(input);
+}
+
+module.exports = {PROGRAM, HISTORICAL_MIGRATION_PROGRAM, SOURCE_PINS, prepareInstruction, planPreparation, planRelease,
   migrationInstruction, decodeDistribution: state.decodeDistribution, verifySources};
 
 if (require.main === module) {
   try {
     const args = process.argv.slice(2);
-    assert(args.length === 2 && args[0] === '--manifest', 'expected --manifest <public JSON file>');
+    const profile = args[0] === '--profile' ? args.splice(0,2)[1] : 'november';
+    assert(args.length === 2 && args[0] === '--manifest', 'expected [--profile <name>] --manifest <public JSON file>');
     const stat = fs.statSync(args[1]);
     assert(stat.isFile() && stat.size <= 65536, 'expected bounded manifest file');
     const bytes = fs.readFileSync(args[1]);
     assert(bytes.length <= 65536);
-    verifySources();
-    process.stdout.write(JSON.stringify(planPreparation(initializer.parseManifest(bytes.toString('utf8'))), null, 2) + '\n');
+    if (profile !== 'release') verifySources(profile);
+    const plan = profile === 'release' ? planRelease : planPreparation;
+    process.stdout.write(JSON.stringify(plan(initializer.parseManifest(bytes.toString('utf8'))), null, 2) + '\n');
   } catch (error) {
     process.stderr.write(error.message + '\n');
     process.exitCode = 1;

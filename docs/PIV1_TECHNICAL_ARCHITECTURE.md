@@ -2,9 +2,13 @@
 
 PIV1 is a Solana program with program-derived accounts (PDAs) for configuration, custody, guardian rewards and one active distribution. Anyone can submit an ordinary lifecycle transaction. The program derives the route and amounts from authenticated account state and verifies the actual change in custody after each external program call. [Instruction dispatch](../programs/piv1/src/instruction_boundary.rs) · [Economic rules](PIV1_MASTER_SPEC.md)
 
-## December 28, 2026 installation
+## December 29, 2026 release
 
-Slot 481619232 activated the 916,744-byte upgrade under the same Vault 0. [Release and receipts](PIV1_ROUNDING_AND_INITIALIZATION.md) · [Watch-only status, default build limits and local recovery through Idle](PIV1_TESTNET_OBSERVER.md)
+The [shared sBPFv3 image](PIV1_RELEASE.md) activates the small-gap route and bounded recovery without prototype features. The Loader binds the runtime program and ProgramData to the existing Squads Vault 0. Jito, Stake, Token and Squads program identities are fixed in the implementation. Program-derived accounts and launch recipients are bound at initialization. The [watch-only client](PIV1_TESTNET_OBSERVER.md) verifies the public Testnet instance independently.
+
+## December 28, 2026 installation history
+
+Slot 481619232 activated the 916,744-byte upgrade under the same Vault 0. [Release and receipts](PIV1_ROUNDING_AND_INITIALIZATION.md)
 
 ## November 30, 2026 installation history
 
@@ -32,7 +36,7 @@ The handlers check account ownership, addresses and PDA derivations, signer and 
 
 ## From Idle to settlement
 
-The December Testnet profile can open rounds with liquid funding, direct Jito reserve withdrawal or delayed stake withdrawal. Jupiter was retired for new rounds. The settlement handler can still finish a DEX receipt frozen by an earlier version. [Route selection](../programs/piv1/src/integrations/liquidity.rs)
+The release can open rounds with liquid funding, direct Jito reserve withdrawal or delayed stake withdrawal. Jupiter was retired for new rounds. The settlement handler can still finish a DEX receipt frozen by an earlier version. [Route selection](../programs/piv1/src/integrations/liquidity.rs)
 
 1. **Prepare.** Verify the Clock, cadence, current official pool and solvency. Freeze the sequence, obligations, recipients and guardian activity. Liquid funding or a successful direct reserve withdrawal yields `EscrowFunded`. The direct instruction invokes protected SPL `WithdrawSolWithSlippage` and checks the reserve debit, escrow credit, manager fee, burned tokens and remaining position. [Preparation](../programs/piv1/src/distribution_preparation_execution.rs) · [Direct reserve](../programs/piv1/src/integrations/reserve_withdrawal.rs)
 2. **Complete delayed withdrawals.** A qualifying shortfall creates `WithdrawalActive` with a fixed JitoSOL target. Each initiation authenticates the validator and assigns a maximum safe amount subject to the current floors. A narrow exception can leave a minimum-sized remainder only when the first split exhausts the mandatory preferred source for an authenticated alternate that can fill that entire remainder. Finalization checks actual stake inactivity, collects to the fixed escrow and returns the two rent advances. The program distinguishes proceeds, cooldown rewards, losses and ambiguous credits. Ambiguous credits are reserved for principal. Every successful leg must reconcile before ordinary settlement. [Leg initiation](../programs/piv1/src/withdrawal_leg_execution.rs) · [Collection](../programs/piv1/src/withdrawal_finalization_execution.rs)

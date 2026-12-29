@@ -1,10 +1,14 @@
 # Independent review of PIV1
 
-## December 28 qualification
+## Current qualification
+
+Use the [29 December release record](PIV1_RELEASE.md) for the shared program, 100 bp direct ceiling, reproducible builds, test coverage and remaining launch checks. Public D-114 stays suspended. Independent security and economic review is open. M4 remains **WAIVED_BY_FOUNDER - NON_BLOCKING - EXACT_SCOPE_UNVERIFIED**. The founder retired M5 as a gate without running or passing it for this release. Historical status statements below retain their original scope.
+
+## December 28 qualification history
 
 **Verified on Solana Testnet.** Four of six Squads member keys approved the upgrade. Execution finalized at slot 481619232. The vault completed one liquid-funded cycle and returned to Idle V3. The signer covered 1 lamport of rounding on the full position. Placement preserved the book value and high-water mark at 1,150,005,289 lamports. Direct Config V2 and Idle V3 initialization passed in an isolated Agave Bank. The existing vault was never reinitialized. [Reproduce the December candidate and inspect the receipts](PIV1_ROUNDING_AND_INITIALIZATION.md).
 
-Use the [December observer, route matrix and local Bank tests](PIV1_TESTNET_OBSERVER.md) for current checks. The commands and measurements below describe the November release. Use [the November source tree](https://github.com/HoldTheFuckingPosition/PIV1/tree/f9714d1a2b6bab1106b7b3b14b386d1bc83325b1) for the corresponding image. The default Bank runner authenticates the archived ELF. To run a new binary, supply its explicit path and digest as described in the December report.
+Use the [December observer, route matrix and local Bank tests](PIV1_TESTNET_OBSERVER.md) for current checks. The commands and measurements below describe the November release. Use [the November source tree](https://github.com/HoldTheFuckingPosition/PIV1/tree/f9714d1a2b6bab1106b7b3b14b386d1bc83325b1) for the corresponding image. The default Bank runner authenticates the archived ELF. To run a new binary, supply its explicit path and digest as described in the [current release](PIV1_RELEASE.md#reproduce).
 
 ## What to verify
 
@@ -84,6 +88,6 @@ npm ci --prefix spikes/task-0.4-jito --ignore-scripts
 node validation/grant-review/observe-testnet.cjs
 ```
 
-## Open for independent review and production
+## November review limitations at the time
 
 The public evidence covers the direct-reserve round. A naturally eligible public delayed round, full collection after a partial public recovery, and independently operated guardian custody remain unverified. The present mandate suspends public D-114. M4 retains **WAIVED_BY_FOUNDER - NON_BLOCKING - EXACT_SCOPE_UNVERIFIED**. Its exact scope remains unverified. M5 overall readiness is **NOT READY**. Mainnet economics (including the all-in reserve cost limit), deployment approval and governance custody require separate decisions. An independent security and economic review remains open. [Historical waiver record at the pre-cleanup revision](https://github.com/HoldTheFuckingPosition/PIV1/blob/45a39263bcfb3f8bf353cc577bae77a26b4ad93e/docs/PIV1_M5_TESTNET_READINESS.md)

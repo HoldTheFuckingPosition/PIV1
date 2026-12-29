@@ -449,10 +449,10 @@ fn settle_payment(
 // derivation vectors. This Bank neither installs nor calls an HTFP program.
 #[test]
 fn htfp_payment_boundary() {
-    const DECEMBER: &str = "32fa3b5a0207a9e13f1c947d75044093607385958e6a09969cf3468e20c2e43d";
     const HTFP: Pubkey = Pubkey::from_str_const("EhBgdnHGhqpis7RruUvfo65yYFMTwsQE2i2K7ZrL1Svt");
     const GROSS: u64 = 20_920;
-    assert_eq!(env::var("PIV_LIFECYCLE_PIV_SHA256").unwrap(), DECEMBER);
+    let candidate = env::var("PIV1_CANDIDATE_SHA256").unwrap();
+    assert_eq!(env::var("PIV_LIFECYCLE_PIV_SHA256").unwrap(), candidate);
     let (reserve, bump) = Pubkey::find_program_address(&[b"sol-vault"], &HTFP);
     assert_eq!(
         reserve,
@@ -654,7 +654,7 @@ fn htfp_payment_boundary() {
     assert_eq!(spendable, 12_341);
     emit(
         json!({"kind":"htfp_payment_boundary","scope":"isolated Bank, PIV1 payment only",
-        "elf_sha256":DECEMBER,"derivation_program":HTFP.to_string(),"reserve":reserve.to_string(),
+        "elf_sha256":candidate,"derivation_program":HTFP.to_string(),"reserve":reserve.to_string(),
         "seed":"sol-vault","bump":bump,"team":team.to_string(),"genesis_votes":4,
         "technical_basis":floor,"spendable_before":opening.lamports()-floor,"spendable_after":spendable,
         "recipient_signed":false,"system_transfers":4,"receiver_cpi":false,

@@ -1,5 +1,5 @@
 'use strict';
-// December 28 release. One coherent finalized bank for all identities, Clock
+// One coherent finalized Testnet bank for all identities, Clock
 // and balances. Auxiliary price and minimum queries are reported separately.
 const assert = require('node:assert/strict');
 const {createHash} = require('node:crypto');
@@ -9,14 +9,27 @@ const {StakePoolLayout} = sdk('@solana/spl-stake-pool');
 const layout = require('../rent-v2-client/state-inspect-v2.cjs');
 const release = require('../../docs/evidence/piv1-direct-reserve/cycle.public.json');
 const {program,programData,governance:g,dependencyPrograms:deps,custodyAddresses:v} = release;
-const {estimate,profiles,timing,json,utc} = require('./route-cost.cjs');
-const ELF = '32fa3b5a0207a9e13f1c947d75044093607385958e6a09969cf3468e20c2e43d';
-const deployment = 481619232;
+const {DIRECT_BPS,profiles,nextAction,timing,json,utc} = require('./route-cost.cjs');
+// A deployment is one inseparable set of pins. Never learn them from RPC.
+const deployments = Object.freeze({
+  december:Object.freeze({label:'December 28 Testnet',slot:481619232,bytes:916744,index:4,
+    sha256:'32fa3b5a0207a9e13f1c947d75044093607385958e6a09969cf3468e20c2e43d',
+    transactionSha256:'b9b6db71269bf21d28233e9cbb0add8702ca14c4e83172d9f9aed445a7216945',
+    proposalSha256:'6928adafb86c6dcd1bca822d948925c0fa834b17f7710e48427160dcf5a4c07f'}),
+  release:Object.freeze({label:'December 29 Testnet',slot:482038499,bytes:916744,index:5,
+    sha256:'927668926b0fd11443d3b48f784eeb3d4910f04fec5cd2252e62e241a8b2f97b',
+    transactionSha256:'84320d8679867c53e59f3ee6b473243ef6406d64d2fa081180f0189b4b40702e',
+    proposalSha256:'dec3d6d4ed7163ed63fee21f01059da81218a931c464c68156b4f48c2d096785'}),
+});
+const CURRENT = 'release';
+function deployment(profile) {
+  if (typeof profile !== 'string' || !Object.hasOwn(deployments,profile)) stop('MISMATCH','deployment profile');
+  return deployments[profile];
+}
 const clock = 'SysvarC1ock11111111111111111111111111111111';
 const loader = 'BPFLoaderUpgradeab1e11111111111111111111111';
 const system = '11111111111111111111111111111111';
-const proposal = '9pFVPYARVGqdAksyMauAiFzcdPQpGAAzf5tvomSwDcCN';
-const transaction = '2G357KZptV8EyWPXaxiSnsNY5GLXJMUZKaWSoQQJuTD4';
+
 const topology = layout.deriveTopology(program);
 const hash = data => createHash('sha256').update(data).digest('hex');
 const pk = id => new PublicKey(id);
@@ -28,7 +41,15 @@ function num(x) {
 }
 const rewardKeys = g.members.map((id,i)=>pda(program,Buffer.from('guardian-reward'),
   pk(id).toBuffer(),Buffer.alloc(8),Buffer.of(i)));
-const addresses = [...new Set([program,programData,g.multisig,proposal,transaction,clock,
+function receiptKeys(index) {
+  const number = Buffer.alloc(8);
+  number.writeBigUInt64LE(BigInt(index));
+  const seeds = [Buffer.from('multisig'),pk(g.multisig).toBuffer(),Buffer.from('transaction'),number];
+  const addr = (...extra) => pda(deps.CALLER.program,...seeds,...extra)[0].toBase58();
+  return {transaction:addr(),proposal:addr(Buffer.from('proposal'))};
+}
+const addresses = [...new Set([program,programData,g.multisig,g.vault,clock,
+  ...Object.values(deployments).flatMap(pin=>Object.values(receiptKeys(pin.index))),
   ...Object.values(deps).flatMap(d=>[d.program,d.programData]), ...Object.values(v),
   ...Object.values(topology).map(d=>d.address), ...rewardKeys.map(([id])=>id.toBase58())])];
 const finalized = {commitment:'finalized'};
@@ -52,18 +73,19 @@ async function rpc(method,params=[]) {
   } catch { /* Do not print transport details or the response. */ }
   stop('UNAVAILABLE',method);
 }
-async function collect(read=rpc) {
+async function collect(read=rpc,profile=CURRENT) {
+  const pin = deployment(profile);
   const genesis = requireValue(await read('getGenesisHash'),'Testnet genesis');
   verify(genesis,release.genesis,'Testnet genesis');
   const block = await read('getLatestBlockhash',[finalized]);
   const floor = requireValue(block?.context?.slot,'finalized floor');
   const batch = await read('getMultipleAccounts',[addresses,{...finalized,minContextSlot:floor,encoding:'base64'}]);
   const slot = requireValue(batch?.context?.slot,'batch slot');
-  if (slot <= deployment || slot < floor) stop('STALE','finalized bank');
+  if (slot <= pin.slot || slot < floor) stop('STALE','finalized bank');
   requireValue(batch.value,'account batch');
   const rows = Object.fromEntries(addresses.map((id,i)=>[id,batch.value[i]]));
   const rents = {};
-  for (const size of [0,200,263]) rents[size] = await read('getMinimumBalanceForRentExemption',[size,finalized]);
+  for (const size of [0,200,263,1199]) rents[size] = await read('getMinimumBalanceForRentExemption',[size,finalized]);
   const minimum = await read('getStakeMinimumDelegation',[{...finalized,minContextSlot:slot}]);
   // One required signer, no instructions, no wire transaction or wallet access.
   const message = Message.compile({payerKey:pk(g.members[0]),recentBlockhash:block.value.blockhash,instructions:[]});
@@ -71,9 +93,9 @@ async function collect(read=rpc) {
     {...finalized,minContextSlot:slot}]);
   return {genesis,slot,rows,rents,minimum,fee};
 }
-function images(data) {
+function images(data,pin) {
   const result = {};
-  for (const [name,d] of Object.entries({...deps,PIV:{program,programData,elfSha256:ELF}})) {
+  for (const [name,d] of Object.entries({...deps,PIV:{program,programData,elfSha256:pin.sha256}})) {
     const p = data(d.program,loader,true), pd = data(d.programData,loader);
     verify(p.length,36,name+' loader length');
     verify(p.readUInt32LE(0),2,name+' loader');
@@ -85,8 +107,8 @@ function images(data) {
     if (name === 'PIV') {
       verify(pd[12],1,'upgrade authority option');
       verify(key(pd,13),g.vault,'upgrade authority');
-      verify(pd.length,916744+45,'December length');
-      verify(slot,BigInt(deployment),'deployment slot');
+      verify(pd.length,pin.bytes+45,'PIV length');
+      verify(slot,BigInt(pin.slot),'deployment slot');
     }
     verify(digest,d.elfSha256,name+' ELF');
     result[name] = {program:d.program,programData:d.programData,slot,bytes:pd.length-45,sha256:digest};
@@ -94,23 +116,50 @@ function images(data) {
   return result;
 }
 
-function guardians(data,config,now) {
+function upgradeReceipt(data,pin) {
+  const {proposal,transaction} = receiptKeys(pin.index);
+  const p = data(proposal,deps.CALLER.program), tx = data(transaction,deps.CALLER.program);
+  verify(hash(tx),pin.transactionSha256,'Vault transaction');
+  verify(hash(p),pin.proposalSha256,'executed proposal');
+  verify(p.subarray(0,8).toString('hex'),'1a5ebdbb74883521','proposal discriminator');
+  verify(tx.subarray(0,8).toString('hex'),'a8faa264510ea2cf','Vault transaction discriminator');
+  for (const [bytes,offset] of [[p,40],[tx,72]]) {
+    verify(key(bytes,8),g.multisig,'upgrade multisig');
+    verify(bytes.readBigUInt64LE(offset),BigInt(pin.index),'upgrade index');
+  }
+  verify(p[48],5,'Executed status');
+  verify(p.readUInt32LE(58),4,'approval count');
+  const approvals = Array.from({length:4},(_,i)=>key(p,62+32*i));
+  assert(new Set(approvals).size === 4 && approvals.every(id=>g.members.includes(id)));
+  verify(p.readBigUInt64LE(190),0n,'rejected and cancelled votes');
+  verify(tx[81],0,'upgrade vault index');
+  // One Vault 0 signer, four writable non-signers, no ephemeral signer or ALT.
+  verify(tx.subarray(83,94).toString('hex'),'0000000001000408000000','upgrade message header');
+  const keys = Array.from({length:8},(_,i)=>key(tx,94+32*i));
+  assert.equal(new Set(keys).size,8);
+  assert.deepEqual(keys.slice(0,3),[g.vault,programData,program]);
+  assert.deepEqual(keys.slice(5),['SysvarRent111111111111111111111111111111111',clock,loader]);
+  // One Loader Upgrade with the pinned buffer, refund recipient and authority.
+  verify(tx.subarray(350).toString('hex'),'01000000070700000001020304050600040000000300000000000000','Loader Upgrade');
+  return {proposal,transaction,approvals,buffer:keys[3],refundRecipient:keys[4],
+    proposalSha256:pin.proposalSha256,transactionSha256:pin.transactionSha256};
+}
+
+function guardians(data,config,now,pin) {
   const owner = deps.CALLER.program;
   const ms = data(g.multisig,owner);
   const marker = Buffer.from('multisig');
   const [addr,bump] = pda(owner,marker,marker,pk(g.members[0]).toBuffer());
   verify(addr.toBase58(),g.multisig,'multisig PDA');
   verify(pda(owner,marker,addr.toBuffer(),Buffer.from('vault'),Buffer.of(0))[0].toBase58(),g.vault,'Vault 0');
-  // Executed proposal 4 and its sole stored upgrade, including approvals.
-  verify(hash(data(transaction,owner)),'b9b6db71269bf21d28233e9cbb0add8702ca14c4e83172d9f9aed445a7216945','Vault transaction');
-  verify(hash(data(proposal,owner)),'6928adafb86c6dcd1bca822d948925c0fa834b17f7710e48427160dcf5a4c07f','executed proposal');
+  const receipt = upgradeReceipt(data,pin);
   verify(ms.length,330,'multisig size');
   verify(ms.subarray(0,8).toString('hex'),'e07479ba44a14fec','multisig discriminator');
   verify(key(ms,8),g.members[0],'create key');
   verify(key(ms,40),system,'config authority');
   verify(ms.readUInt16LE(72),4,'threshold');
   verify(ms.readUInt32LE(74),0,'timelock');
-  verify(ms.readBigUInt64LE(78),4n,'governance index');
+  verify(ms.readBigUInt64LE(78),BigInt(pin.index),'governance index');
   verify(ms.readBigUInt64LE(86),0n,'stale index');
   verify(ms[94],0,'rent collector');
   verify(ms[95],bump,'multisig bump');
@@ -148,7 +197,7 @@ function guardians(data,config,now) {
   verify(claims,num(config.kif_claim_liability_lamports),'total claims');
   verify(num(config.cumulative_kif_credited_lamports)-num(config.cumulative_kif_claimed_lamports),
     claims,'cumulative claims');
-  return {multisig:g.multisig,authority:g.vault,index:4,proposal,transaction,threshold:4,members:g.members,
+  return {multisig:g.multisig,authority:g.vault,index:pin.index,...receipt,threshold:4,members:g.members,
     permissions:7,timelockSeconds:0,independentCustody:'UNVERIFIED',period,active,claims};
 }
 
@@ -180,7 +229,11 @@ function protocol(data,b,epoch) {
     const offset = 9+73*i;
     if (list[offset+40] === 0 && list.readBigUInt64LE(offset+16) === epoch) currentActiveEntries++;
   }
-  const fee = x => ({numerator:num(x.numerator),denominator:num(x.denominator)});
+  const fee = x => {
+    const numerator = num(x.numerator), denominator = num(x.denominator);
+    if (numerator > denominator) stop('MISMATCH','pool fee');
+    return {numerator,denominator};
+  };
   return {address:v.stake_pool,mintAddress:v.jitosol_mint,total:num(p.totalLamports),supply:num(p.poolTokenSupply),
     mint:mint.readBigUInt64LE(36),updateEpoch:num(p.lastUpdateEpoch),current:num(p.lastUpdateEpoch) === epoch,
     reserveLamports,reserveFloor,reserveAvailable:reserveLamports-reserveFloor,
@@ -189,7 +242,8 @@ function protocol(data,b,epoch) {
     preferredVote:p.preferredWithdrawValidatorVoteAddress?.toBase58() ?? null,count,currentActiveEntries};
 }
 
-function inspect(b) {
+function inspect(b,profile=CURRENT) {
+  const pin = deployment(profile);
   verify(b.genesis,release.genesis,'Testnet genesis');
   const {slot,rows,rents} = b;
   assert(Number.isSafeInteger(requireValue(slot,'account slot')));
@@ -212,8 +266,8 @@ function inspect(b) {
   const sys = data(clock,'Sysvar1111111111111111111111111111111111111');
   verify(sys.length,40,'Clock size');
   const now = sys.readBigInt64LE(32), epoch = sys.readBigUInt64LE(16);
-  if (slot <= deployment || sys.readBigUInt64LE(0) !== num(slot)) stop('STALE','Clock context');
-  const programs = images(data);
+  if (slot <= pin.slot || sys.readBigUInt64LE(0) !== num(slot)) stop('STALE','Clock context');
+  const programs = images(data,pin);
   const c = layout.decodeConfig(data(topology.config.address,program)).value;
   const header = data(topology.active_distribution.address,program);
   const r = layout.decodeDistribution(header).value;
@@ -232,7 +286,7 @@ function inspect(b) {
     c.basis_points_denominator,c.configured_slippage_bps,c.slippage_hard_cap_bps],[5900,1950,1950,200,10000,1,1]);
   assert.deepEqual([c.minimum_distribution_interval_seconds,c.insufficient_retry_cooldown_seconds,
     c.kif_period_seconds],['864000','86400','2592000']);
-  const governance = guardians(data,c,now);
+  const governance = guardians(data,c,now,pin);
   const pool = protocol(data,b,epoch);
   const cash = id => {verify(data(id,system).length,0,id+' data');return num(rows[id].lamports);};
   if (rows[v.piv_authority]) cash(v.piv_authority);
@@ -274,24 +328,27 @@ function inspect(b) {
   }
   const legRent = num(rents[200])+num(rents[263]), operational = native.operational_sol_vault;
   const minimumDelegation = num(b.minimum.value);
-  const estimateNow = idle ? estimate({units:num(c.accounted_historical_jitosol_units),queue,hwm,pending,
-    prior,pool,operational,legRent,minimumDelegation}) : {gate:'ACTIVE_ROUND'};
-  const gates = profiles(estimateNow,{idle,paused:c.paused,reconciled:!issues.length,...timingInfo});
+  const {distribution,gates} = profiles({units:num(c.accounted_historical_jitosol_units),queue,hwm,pending,
+    prior,pool,operational,legRent,minimumDelegation},{idle,paused:c.paused,reconciled:!issues.length,...timingInfo},profile);
   const fee = num(b.fee.value);
-  const limits = [...new Set([...issues,...gates.december])];
-  return {status:!pool.current ? 'STALE' : issues.length ? 'HOLD' : 'OBSERVED',profile:'December 28 Testnet',
+  const limits = [...new Set([...issues,...gates[profile]])];
+  const action = nextAction(limits);
+  const nextCheckUtc = action === 'RECHECK_AT_EARLIEST_PREPARATION_UTC' ? timingInfo.earliestPreparationUtc
+    : action === 'RECHECK_TECHNICAL_MINIMUM_AFTER_COOLDOWN' ? timingInfo.insufficientCooldownEndsUtc : null;
+  return {status:!pool.current ? 'STALE' : issues.length ? 'HOLD' : 'OBSERVED',profile:pin.label,
+    directLimitBps:DIRECT_BPS[profile],
     genesis:b.genesis,finalizedSlot:slot,clockUtc:utc(now),epoch,programs,governance,pool,recipients,
     vault:{config:topology.config.address,configVersion:c.version,distribution:c.active_distribution,version:r.version,
       phase:r.lifecycle,paused:c.paused,nextSequence:c.next_distribution_sequence,
       cumulativeContributions:c.cumulative_contribution_value_lamports,hwm,units,queue,pending,pendingUnits,
       priorCycleYield:prior,operationalSurplus:operational,kifDebt:governance.claims,kifCarry,native,reserves},
-    timing:timingInfo,distribution:estimateNow,gates,limits,
+    timing:timingInfo,distribution,gates,limits,
     costs:{singleSignature:fee,feeSlot:b.fee.context.slot,liquidOrDirectThreeCalls:3n*fee,
       delayedOneLegFiveCalls:5n*fee,minimumDelegation,minimumSlot:b.minimum.context.slot,
       stakeRent:rents[200],legMetadataRent:rents[263],operationalDeficit:legRent>operational ? legRent-operational : 0n},
-    nextAction:limits.length ? 'HOLD_AND_RECHECK' : 'REVIEW_FRESH_QUOTE',readOnly:true,launchReady:false};
+    nextAction:action,nextCheckUtc,readOnly:true,launchReady:false};
 }
-module.exports = {collect,inspect};
+module.exports = {CURRENT,deployments,collect,inspect};
 if (require.main === module) {
   collect().then(snapshot=>{
     const report = inspect(snapshot);

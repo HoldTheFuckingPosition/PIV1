@@ -10,7 +10,9 @@ const fixture = () => ({cluster: 'testnet', programId: h.PROGRAM,
 
 test('direct preparation reproduces the nine-byte wire and the native writable/signing boundary', () => {
   assert.throws(() => h.verifySources(), /source binding/);
-  h.verifySources('rounding-v3');
+  assert.throws(() => h.verifySources('rounding-v3'), /source binding/);
+  assert.throws(() => h.verifySources('release-testnet'), /unknown source profile/);
+  h.verifySources('release');
   for (const sharedFee of [true, false]) {
     const input = fixture();
     if (sharedFee) input.protocol.referrer = input.protocol.managerFee;
@@ -59,6 +61,51 @@ test('unsigned packet binds budget, fees signer and exact instruction, within th
   assert(Buffer.from(packet.wireBase64, 'base64').length <= 1232);
   assert.throws(() => h.planPreparation({...input, resources: {...input.resources, computeUnits: 1400001}}));
   assert.throws(() => h.planPreparation({...input, feePayer: input.protocol.reserve}));
+});
+
+test('release direct encoder binds Testnet pool and guardians and refuses a caller cost override', () => {
+  const {custodyAddresses:v,governance:g} = require('../../docs/evidence/piv1-direct-reserve/cycle.public.json');
+  const input = {...fixture(), feePayer:address(1),
+    protocol:{validatorList:v.validator_list,reserve:v.reserve_stake,managerFee:v.manager_fee_account,
+      referrer:v.referrer_token_account}, currentGuardians:{registryRevision:'0',guardianKeys:g.members},
+    resources:{computeUnits:1400000,heapBytes:262144,loadedAccountBytes:8388608},
+    transport:{recentBlockhash:address(204),referenceSlot:'1',lastValidBlockHeight:'3'}};
+  const {packet,roles} = h.planRelease(input);
+  assert.equal(roles.length,29);
+  assert.equal(roles[14].address,v.stake_pool);
+  assert.equal(roles[10].address,v.jitosol_mint);
+  assert.equal(packet.requestedInstructions[3].dataHex,'504956315253303101');
+  assert.deepEqual(packet.requiredSigners,[input.feePayer]);
+  assert.throws(()=>h.planRelease({...input,maximumCostBps:100}), /unexpected/);
+  assert.throws(()=>h.planRelease({...input,cluster:'devnet'}));
+  assert.throws(()=>h.planRelease({...input,feePayer:v.htfp_recipient}),/protected payer/);
+  assert.throws(()=>h.planRelease({...input,protocol:fixture().protocol}), /Testnet pool accounts/);
+  assert.throws(()=>h.planRelease({...input,currentGuardians:fixture().currentGuardians}), /Testnet guardians/);
+});
+
+test('liquid, delayed, settlement and integration still encode their exact native selectors', () => {
+  const distribution = require('./distribution-plan.cjs');
+  const {currentGuardians,...common} = fixture();
+  for (const [action,selector,count,writable] of [
+    ['prepare-liquid','PIV1PD01',27,[0,1,2,3,5]],
+    ['prepare-withdrawal','PIV1PW01',29,[0,1,2,3,5]],
+    ['settle','PIV1SD01',28,[0,1,3,5,6,20,21,22,23,24,25,26,27]],
+    ['integrate-pending','PIV1IP01',20,[0,1,2,3,5,7,8]],
+  ]) {
+    const input = {...structuredClone(distribution.TEMPLATE),...common,action,feePayer:address(1),
+      resources:{computeUnits:1400000,heapBytes:262144,loadedAccountBytes:8388608},
+      transport:{recentBlockhash:address(204),referenceSlot:'1',lastValidBlockHeight:'3'}};
+    if (action.startsWith('prepare-')) input.currentGuardians = currentGuardians;
+    if (action === 'prepare-withdrawal') input.withdrawal = {validatorIndex:'513',sourceStake:address(237)};
+    if (action === 'settle') input.frozenSettlement = {...currentGuardians,
+      htfpRecipient:address(201),teamOwnerRecipient:address(202)};
+    const {plan} = distribution.planManifest(input);
+    assert.equal(plan.roles.length,count);
+    assert.deepEqual(plan.roles.flatMap((r,i)=>r.writable ? [i] : []),writable);
+    assert(plan.roles.every(r=>!r.signer));
+    assert.equal(plan.native.hex,Buffer.from(selector).toString('hex')+(action==='prepare-withdrawal'?'0101020000':'01'));
+    assert.equal(plan.packets[0].requestedInstructions[3].dataHex,plan.native.hex);
+  }
 });
 
 test('migration has only exact current fixed roles and no signer or economics',()=>{

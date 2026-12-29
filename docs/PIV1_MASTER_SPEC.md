@@ -1,12 +1,12 @@
 # PIV1 protocol specification
 
-This guide describes the Config V2 vault and V3 distribution round deployed on Solana Testnet on 30 November 2026. It records the economic rules behind the program. The architecture guide maps them to the implementation. The public receipts identify the exact build and the economic effects of the installation. [Architecture](PIV1_TECHNICAL_ARCHITECTURE.md) · [Deployment and receipts](PIV1_DIRECT_RESERVE_TESTNET_RESULT.md)
+This guide describes the Config V2 vault and V3 distribution round in the [29 December release](PIV1_RELEASE.md). The [architecture](PIV1_TECHNICAL_ARCHITECTURE.md) maps the economic rules to their implementation.
 
 ## Contributions and protected value
 
 Contributed SOL and official JitoSOL become permanent vault capital. Contributions create no depositor balance, redemption right or personal claim on yield. The program records incoming contributions in pending custody, separate from the historical assets that can earn distributable yield. At integration it recognizes the full SOL contribution and the full value of pending JitoSOL at the authenticated pool ratio. Spending pending SOL to fund a distribution still requires full replacement coverage. Receipts arriving after the snapshot cannot enlarge that round’s outgoing entitlement. [Contribution handlers](../programs/piv1/src/contribution_execution.rs) · [Integration](../programs/piv1/src/pending_integration_execution.rs)
 
-The protected high-water mark (HWM) is measured in lamports. The historical JitoSOL position is valued in whole lamports using the official pool’s total lamports and outstanding pool-token supply. At preparation the program uses checked integer arithmetic:
+The protected high-water mark (HWM) is measured in lamports. The historical JitoSOL position is valued in whole lamports using the official pool’s total lamports and outstanding pool-token supply. Preparation uses checked integer arithmetic.
 
 ```text
 gross yield = max(0, historical asset value + recorded prior-cycle yield − protected HWM)
@@ -27,9 +27,16 @@ Each gross allocation is floored independently. Preparation freezes the benefici
 
 ## Liquidity and cadence
 
-The program uses eligible pending SOL first, then available prior-cycle yield. The remaining outgoing shortfall selects the route. Zero uses liquid funding. The December Testnet profile uses the official Jito stake pool’s SOL reserve for a positive shortfall below 1,500,000,000 lamports. The [default build](PIV1_TESTNET_OBSERVER.md#funding-decision) lacks a V3 route in this interval. At or above that threshold it uses delayed stake withdrawal, subject to the current delegation minimum, source capacity, residual coverage and temporary rent. Protected native principal and operating rent are excluded from available liquidity. The ordinary protected pool deposit and delayed withdrawal instructions enforce an on-chain configured slippage ceiling of one basis point. [Routing and book value](../programs/piv1/src/integrations/liquidity.rs)
+The program uses eligible pending SOL first, then available prior-cycle yield. A zero residual shortfall uses liquid funding. A shortfall from 1 through 1,499,999,999 lamports uses the official Jito SOL reserve when safe. At or above 1,500,000,000 it uses delayed stake withdrawal, subject to delegation minimum, source capacity, residual coverage and temporary rent. Protected native principal and operating rent are excluded. The separate protected pool deposit and delayed withdrawal paths retain the one-basis-point limit. [Routing and book value](../programs/piv1/src/integrations/liquidity.rs)
 
-For the direct route, the exact book debit is the difference between the historical position’s floored value before and after the JitoSOL spend at one authenticated ratio. The program verifies the pool fee and bounds the combined fee and rounding cost on the actual native output. The installed profile requires `(book debit − native output) × 10,000 ≤ book debit × 15`. The **15-basis-point ceiling is approved only for this Testnet trial**. Insufficient spendable reserve leaves the round and clocks unchanged. New rounds cannot use the former Jupiter DEX route. Previously frozen DEX receipts retain their own settlement terms. [Direct reserve calculation](../programs/piv1/src/integrations/reserve_withdrawal.rs) · [Trial evidence](PIV1_DIRECT_RESERVE_TESTNET_RESULT.md)
+For a new direct round, use one authenticated ratio `T/S` of total lamports to outstanding pool units. For historical units `Q` and spend `n`, the debit is `D = floor(Q*T/S) − floor((Q−n)*T/S)`. Native output `O` must satisfy `0 < O ≤ D ≤ shortfall`. Both the nominal pool fee and total withdrawal cost including rounding are capped at **100 basis points inclusive**. No flat charge applies.
+
+```text
+fee_numerator × 10,000 ≤ fee_denominator × 100
+(D − O) × 10,000 ≤ D × 100
+```
+
+The program compares checked wide integers, requires the deterministic quoted minimum and verifies the actual escrow, reserve, burn, manager fee and residual coverage. A tiny quote, stale pool, excessive cost or insufficient reserve cannot start the round or advance its clocks. No new round can use Jupiter. Frozen direct and DEX receipts settle on their own terms. [Direct withdrawal](../programs/piv1/src/integrations/reserve_withdrawal.rs) · [Gate and retry guide](PIV1_TESTNET_OBSERVER.md)
 
 Only one round can be active. The ten-day interval starts at successful preparation and uses the Solana Clock. A valid technical insufficiency has a separate 24-hour retry rule. Malformed calls cannot extend that clock, and the retry rule does not defer a technically sufficient round. Settlement pays all beneficiaries atomically. Integration recognizes the pending contributions and returns the round to Idle. [Timing](../programs/piv1/src/state/timing.rs) · [State transitions](../programs/piv1/src/state/transitions.rs)
 
@@ -46,4 +53,4 @@ Six keys govern through Squads Vault 0, with four approvals and no mandatory tim
 
 Config V2 records separate technical funding for each permanent SOL vault. A lower rent floor releases no economic yield. If the runtime minimum rises above recorded coverage, an independent sponsor can fund the exact shortfall. The sponsor acquires no claim or authority. Temporary stake and metadata rents return to operational custody on closure. Beneficiary transfers pay native SOL to the frozen addresses, with no receiver CPI. [Rent top-up](../programs/piv1/src/rent_top_up.rs) · [Finalization](../programs/piv1/src/withdrawal_finalization_execution.rs)
 
-The current qualification limits, including the M4 waiver and open Mainnet decisions, are in the review guide. The earlier full specification preserves detailed predicates and their historical development context. [Qualification and limits](PIV1_INDEPENDENT_REVIEW.md) · [Full historical specification at the pre-cleanup commit](https://github.com/HoldTheFuckingPosition/PIV1/blob/45a39263bcfb3f8bf353cc577bae77a26b4ad93e/docs/PIV1_MASTER_SPEC.md)
+The [release record](PIV1_RELEASE.md) lists the current qualification limits. The earlier full specification preserves detailed predicates and their historical development context. [Qualification and limits](PIV1_INDEPENDENT_REVIEW.md) · [Full historical specification at the pre-cleanup commit](https://github.com/HoldTheFuckingPosition/PIV1/blob/45a39263bcfb3f8bf353cc577bae77a26b4ad93e/docs/PIV1_MASTER_SPEC.md)

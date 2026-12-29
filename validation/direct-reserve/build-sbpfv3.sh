@@ -9,6 +9,9 @@ fi
 repo=$(cd -- "$(dirname -- "$0")/../.." && pwd)
 out=$(realpath -m "${2:?supply a new build output directory}")
 kit=$(realpath "${PIV1_PLATFORM_TOOLS:?supply the v1.54 platform-tools directory}")
+# Match the pinned Anza Rust, Cargo and newlib revisions.
+[[ $(sha256sum "$kit/version.md" | cut -d' ' -f1) == c33d3fa3cae3d9ece4ea08bc8e51a754041286a351067bc3afd2635595619895 ]] ||
+    { echo "expected platform-tools v1.54" >&2; exit 2; }
 test ! -e "$out" || { echo "use an empty new build path" >&2; exit 2; }
 mkdir -p "$out"
 unset RUSTFLAGS CARGO_ENCODED_RUSTFLAGS RUSTC_WRAPPER RUSTC_WORKSPACE_WRAPPER
@@ -27,4 +30,6 @@ if len(files) != 1 or json.loads(json.loads(files[0].read_text())["features"]) !
 print("release", sys.argv[2], "default only")
 PYTHON
 "$kit/llvm/bin/llvm-objcopy" --strip-all "$out/target/sbpfv3-solana-solana/release/piv1.so" "$out/reserve.so"
-sha256sum "$out/reserve.so"
+# Fail closed on a changed compiler, input or target. Both profiles use this image.
+expected=927668926b0fd11443d3b48f784eeb3d4910f04fec5cd2252e62e241a8b2f97b
+(cd "$out" && echo "$expected  reserve.so" | sha256sum -c - && sha256sum reserve.so)

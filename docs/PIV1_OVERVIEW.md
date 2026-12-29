@@ -138,7 +138,7 @@ PIV1 documents one concrete implementation and its trade-offs. It is not a unive
 
 ## 9. Where PIV1 stands
 
-On 30 November 2026 the public Solana Testnet vault withdrew from the Jito stake pool’s SOL reserve, paid out rewards and returned to Idle. The installed program also completed a delayed withdrawal in a local Agave Bank. A naturally eligible delayed cycle on public Testnet remains open. The 15-basis-point reserve cost limit applies to the Testnet trial. Mainnet economics and deployment approval remain open. [Public receipts](PIV1_DIRECT_RESERVE_TESTNET_RESULT.md) · [Reproducible checks and limitations](PIV1_INDEPENDENT_REVIEW.md)
+On 30 November 2026 the public Solana Testnet vault withdrew from the Jito stake pool’s SOL reserve, paid out rewards and returned to Idle. The installed program also completed a delayed withdrawal in a local Agave Bank. A naturally eligible delayed cycle on public Testnet remains open. The historical trial used a 15-basis-point ceiling. The [December 29 release](PIV1_RELEASE.md) limits each new direct withdrawal to 100 basis points including integer rounding. Production approval remains open. [Public receipts](PIV1_DIRECT_RESERVE_TESTNET_RESULT.md) · [Reproducible checks and limitations](PIV1_INDEPENDENT_REVIEW.md)
 
 The [protocol specification](PIV1_MASTER_SPEC.md) explains the accounting and governance. The [architecture](PIV1_TECHNICAL_ARCHITECTURE.md) follows a round through the program.
 
