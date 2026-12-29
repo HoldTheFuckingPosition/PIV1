@@ -70,7 +70,11 @@ Under the normal rules, contributions to PIV1 are permanent and create no person
 
 [Understand the concept and PIV1](docs/PIV1_OVERVIEW.md) · [Technical architecture](docs/PIV1_TECHNICAL_ARCHITECTURE.md) · [Source code](programs/piv1/) · [Community Guidelines](https://medium.com/@holdthefuckingposition/community-guidelines-e05d90f74c18)
 
-### SOL placement and new vaults
+### December 29 release
+
+[Review the shared program and Testnet upgrade](docs/PIV1_RELEASE.md). A small positive funding gap can use direct Jito reserve withdrawal under a 1% maximum cost including rounding. The program still checks available liquidity, principal coverage and timing. Public incident recovery remains suspended.
+
+### December 28 placement and initialization
 
 On December 28, the [Testnet upgrade](https://explorer.solana.com/tx/61v2zLu5Zr2wd7qoEQCvHVXanwfmvuvjQAJYxy3UL6zD8PXufUcPU2HUSCcdBdHmKRXt4hZhTQ4j9Le5PHx2FeYo?cluster=testnet) finalized at slot 481619232. The 916,744-byte program has SHA-256 `32fa3b5a0207a9e13f1c947d75044093607385958e6a09969cf3468e20c2e43d`. After one new SOL contribution and a distribution, [sponsored placement](https://explorer.solana.com/tx/aEbVWMY2LYWyWkyCoKk54H84Yr4ph5wdS6V69WisFXzSvYcxHxvhJSCVgojHTf1e1TvvwHnQZ5NSmLivYx7NjbY?cluster=testnet) preserved the full position with a correction of 1 lamport. The vault returned to Idle V3. Fresh initialization was tested locally. [Qualification, hashes and Testnet receipts](docs/PIV1_ROUNDING_AND_INITIALIZATION.md)
 
@@ -80,7 +84,7 @@ The November 30 sBPFv3 program was 891,816 bytes. Its SHA-256 is `aa614ccb8b468d
 
 ### Review the current program
 
-- **Reproduce the December build** using the [build and test commands](docs/PIV1_ROUNDING_AND_INITIALIZATION.md#reproduction). The guide separates public receipts, local Bank executions and outstanding checks.
+- **Reproduce the release** using the [build and test commands](docs/PIV1_RELEASE.md#reproduce). The guide separates public receipts, local Bank executions and outstanding checks.
 - **Understand the rules** in the [master specification](docs/PIV1_MASTER_SPEC.md). Ordinary distributions use the configured beneficiaries, six guardians and the on-chain cadence.
 - **Inspect the public Testnet vault** through the [current Testnet program](https://explorer.solana.com/address/FxJAXiBCyA6HQhA9T5yhihGJsY4WRAW5XPdsMdhhrDR?cluster=testnet). Run the [December observer and route checks](docs/PIV1_TESTNET_OBSERVER.md) for finalized balances and the next eligible action.
 

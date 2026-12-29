@@ -1,6 +1,6 @@
-//! Isolated Loader v3 rehearsal. Only the archived ELF and the candidate are
-//! real artifacts. The Buffer is seeded as already uploaded and Vault-owned.
-//! All keys, votes, slots and signatures are local to the synthetic multisig.
+//! Isolated Loader v3 rehearsal with authenticated ELF bytes and a seeded,
+//! uploaded Vault-owned Buffer. The December copy retains the public Vault 0
+//! PDA. Member signing keys, votes and slots are local to this Bank.
 use super::*;
 use grant_recovery::{approve_action, local_bank, send, Members};
 use solana_keypair::Keypair;
@@ -10,8 +10,11 @@ use solana_runtime::bank_forks::BankForks;
 use solana_signer::Signer;
 use std::sync::{Arc, RwLock};
 
-const ARCHIVE: &str = "aa614ccb8b468dd07033892bc36ad8190350b2d1c10e3b7506dcb2cf99110279";
-const ORIGINAL_CAPACITY: usize = 891_816;
+const NOVEMBER: &str = "aa614ccb8b468dd07033892bc36ad8190350b2d1c10e3b7506dcb2cf99110279";
+pub(crate) const DECEMBER: &str =
+    "32fa3b5a0207a9e13f1c947d75044093607385958e6a09969cf3468e20c2e43d";
+pub(crate) const VAULT_ZERO: Pubkey =
+    Pubkey::from_str_const("7h92e5jpcFZSTqtpyUJzKMfA5jVkG6scaMk7dUKXSsbJ");
 const HEADER: usize = UpgradeableLoaderState::size_of_programdata_metadata();
 const SIMD_0431: Pubkey = Pubkey::from_str_const("YbbRLkvenrocjGPGyoQE4wjnvYzTgfsk38NFmcYK7a5");
 
@@ -44,14 +47,36 @@ pub(crate) fn upgrade(
     let pd = program_data(PROGRAM);
     let candidate = g.accounts[&pd].data[HEADER..].to_vec();
     let digest = hex(&Sha256::digest(&candidate));
-    assert_ne!(digest, ARCHIVE);
+    assert_ne!(digest, NOVEMBER);
     assert_eq!(digest, env::var("PIV1_CANDIDATE_SHA256").unwrap());
     loader(&mut g, "LEGACY", PROGRAM, Some(w.vault));
     let legacy = g.accounts[&pd].data[HEADER..].to_vec();
-    assert_eq!(hex(&Sha256::digest(&legacy)), ARCHIVE);
-    assert_eq!(legacy.len(), ORIGINAL_CAPACITY);
+    let original = hex(&Sha256::digest(&legacy));
+    let capacity_before = match original.as_str() {
+        NOVEMBER => {
+            assert_eq!(digest, DECEMBER);
+            891_816
+        }
+        DECEMBER => {
+            assert_eq!(w.vault, VAULT_ZERO);
+            916_744
+        }
+        _ => panic!("unsupported pre-upgrade image"),
+    };
+    assert_ne!(digest, original);
+    assert_eq!(legacy.len(), capacity_before);
     let members = Members::new();
     members.multisig(w, &mut g);
+    if original == DECEMBER {
+        // Preserve the copied transaction index, threshold, timelock and
+        // permissions. Only the six Squads member keys are disposable.
+        let data = &mut g.accounts.get_mut(&w.roles[2].key).unwrap().data;
+        put64(data, 78, 4);
+        assert_eq!(&data[..100], &w.roles[2].data[..100]);
+        for i in 0..6 {
+            assert_eq!(data[132 + i * 33], 7);
+        }
+    }
     for member in &members.keys {
         assert!(g
             .accounts
@@ -87,6 +112,8 @@ pub(crate) fn upgrade(
     solana_runtime::genesis_utils::activate_feature(&mut g, SIMD_0431);
     let (first, forks) = local_bank(&g, "loader-upgrade");
     assert!(first.feature_set.is_active(&SIMD_0431));
+    let initial_vault = first.get_account(&w.vault);
+    let mut membership = first.get_account(&w.roles[2].key).unwrap();
     let program = first.get_account(&PROGRAM).unwrap();
     assert!(program.executable());
     assert_eq!(program.owner(), &bpf_loader_upgradeable::id());
@@ -97,8 +124,8 @@ pub(crate) fn upgrade(
         })
         .unwrap()
     );
-    check_image(&first, w.vault, 0, ORIGINAL_CAPACITY, &legacy);
-    let growth = candidate.len().saturating_sub(ORIGINAL_CAPACITY);
+    check_image(&first, w.vault, 0, capacity_before, &legacy);
+    let growth = candidate.len().saturating_sub(capacity_before);
     let extension = if growth == 0 {
         0
     } else {
@@ -106,7 +133,7 @@ pub(crate) fn upgrade(
             .unwrap()
             .max(loader_ix::MINIMUM_EXTEND_PROGRAM_BYTES)
     };
-    let capacity = ORIGINAL_CAPACITY + extension as usize;
+    let capacity = capacity_before + extension as usize;
     let rent_delta = g.rent.minimum_balance(HEADER + capacity) - first.get_balance(&pd);
     let alt = AddressLookupTableAccount {
         key: key(236),
@@ -177,8 +204,18 @@ pub(crate) fn upgrade(
     let active = Bank::new_from_parent_with_bank_forks(&forks, later, leader, 3);
     check_image(&active, w.vault, 2, capacity, &candidate);
     assert_eq!(active.get_account(&PROGRAM).unwrap(), program);
+    let installed = active.get_account(&pd).unwrap();
+    let index = if original == DECEMBER { 5 } else { 19 };
+    let mut data = membership.data().to_vec();
+    put64(&mut data, 78, index);
+    membership.set_data_from_slice(&data);
+    assert_eq!(active.get_account(&w.roles[2].key), Some(membership));
+    assert_eq!(active.get_account(&w.vault), initial_vault);
     emit(
-        json!({"kind":"local_governed_upgrade","legacy_sha256":ARCHIVE,
+        json!({"kind":"local_governed_upgrade","legacy_sha256":original,
+        "installed_body_sha256":hex(&Sha256::digest(&installed.data()[HEADER..])),
+        "trailing_zero_bytes":capacity-candidate.len(),"authority":w.vault.to_string(),
+        "multisig":w.roles[2].key.to_string(),"transaction_index":index,
         "candidate_sha256":digest,"candidate_bytes":candidate.len(),"extension_bytes":extension,
         "programdata_rent_delta":rent_delta,"new_capacity":capacity,"seeded_buffer_rent_refunded":buffer_rent,
         "retained_squads_rent":retained,"fees_excluding_upload":fees,"upgrade_cu":cu,

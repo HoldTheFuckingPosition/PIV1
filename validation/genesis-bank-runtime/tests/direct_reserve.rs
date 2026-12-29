@@ -289,6 +289,12 @@ fn funded_cycle(
     assert_eq!(fee_units + burned, spent);
     let actual = reserve_before - get(&key(202)).lamports();
     assert_eq!(actual, value(burned, pool_before, supply_before));
+    assert!(actual > 0 && actual <= book);
+    assert!((book - actual) * 10_000 <= book * cost_cap());
+    assert!(
+        value(custody_before - spent, pool_before, supply_before)
+            >= opening.n[1] + pending + value(GROSS, 1950, 10_000)
+    );
     assert_eq!(
         get(&target(12)).lamports() - escrow_before,
         pending + actual
@@ -360,11 +366,20 @@ fn funded_cycle(
     );
     emit(
         json!({"kind":"reserve_cycle","shortfall":expected_shortfall,"spent_units":spent,
-        "fee_units":fee_units,"book":book,"actual_credit":actual,"cost_lamports":book-actual,
+        "nominal_bps":fee_bps,"cap_bps":cost_cap(),"fee_units":fee_units,"book":book,"actual_credit":actual,"cost_lamports":book-actual,
         "prepare_cu":result.executed_units,"settlement_cu":settlement.executed_units,
         "integration_cu":integration.executed_units,"total_cu":result.executed_units+settlement.executed_units+integration.executed_units,
         "hwm":final_config.n[1],"full_contribution":pending,"kif_after":final_config.n[7]}),
     );
+}
+
+fn cost_cap() -> u64 {
+    match env::var("PIV1_BANK_PROFILE").as_deref() {
+        Ok("release") => 100,
+        Ok("december" | "november") => 15,
+        Err(_) if !cfg!(feature = "strict-reserve-sbpfv3") => 15,
+        _ => panic!("missing direct reserve test profile"),
+    }
 }
 
 #[test]
@@ -380,6 +395,12 @@ fn reserve_route_and_settlement() {
         ("wait_deposit_retry", 50_000_000, true, 8),
         ("wait_until_delayed", LIMIT_SHORTFALL - 1, true, 8),
         ("fee_limit", 50_000_000, true, 250),
+        ("nominal_exact", 10_000, false, cost_cap()),
+        ("nominal_above", 10_000, false, cost_cap() + 1),
+        ("zero_fee_fraction", 10_000, false, 0),
+        ("zero_fee_disabled", 10_000, false, 0),
+        ("invalid_denominator", 10_000, false, 1),
+        ("fee_over_unity", 10_000, false, 10_001),
         ("stale", 50_000_000, true, 8),
         ("wrong_reserve", 50_000_000, true, 8),
         ("unbacked_principal", 50_000_000, true, 8),
@@ -387,6 +408,9 @@ fn reserve_route_and_settlement() {
         let first = Keypair::new();
         let second = Keypair::new();
         let (w, mut g, alt) = seeded_world(&first, &second, shortfall, empty, fee_bps);
+        if matches!(case, "zero_fee_disabled" | "invalid_denominator") {
+            put64(&mut g.accounts.get_mut(&JITO_POOL).unwrap().data, 402, 0);
+        }
         if case == "observed_ratio" {
             // Retained Testnet mark and fee; all Bank balances and activity are local.
             let (total, supply) = (4_475_028_630_821, 3_335_403_244_837);
@@ -632,6 +656,13 @@ fn reserve_route_and_settlement() {
                     assert_eq!(bank.get_account(&target(1)).unwrap().data()[11], 1);
                 }
             }
+            "nominal_above" | "invalid_denominator" | "fee_over_unity" => {
+                let error = require_refusal(&bank, &w, &first, &alt, &mut nonce, case, direct());
+                assert_eq!(
+                    error,
+                    InstructionError::Custom(if case == "nominal_above" { 6077 } else { 6114 })
+                );
+            }
             "wrong_reserve" | "unbacked_principal" => {
                 let mut ix = direct();
                 if case == "wrong_reserve" {
@@ -646,9 +677,10 @@ fn reserve_route_and_settlement() {
                     bank.set_sysvar_for_tests(&clock);
                 }
                 let rejected = require_refusal(&bank, &w, &first, &alt, &mut nonce, case, direct());
-                if case == "fee_limit" {
-                    assert_eq!(rejected, InstructionError::Custom(6077));
-                }
+                assert_eq!(
+                    rejected,
+                    InstructionError::Custom(if case == "fee_limit" { 6077 } else { 6046 })
+                );
                 // Refill only the reserve. Invalid data must still refuse with the same cause.
                 let r = step(
                     &bank,
@@ -688,6 +720,91 @@ fn reserve_route_and_settlement() {
             ),
         }
     }
+}
+
+// Replay an actual November RS01 receipt under the candidate, independently
+// of the Loader rehearsal. The pool's new fee is deliberately inadmissible.
+#[cfg(feature = "strict-reserve-sbpfv3")]
+#[test]
+fn settles_frozen_direct() {
+    use crate::grant_recovery::local_bank;
+    const GAP: u64 = 10_000;
+    const OUTPUT: u64 = 9_985;
+    let payer = Keypair::new();
+    let other = Keypair::new();
+    let (w, mut g, alt) = seeded_world(&payer, &other, GAP, false, 15);
+    assert_eq!(
+        env::var("PIV_LIFECYCLE_LEGACY_SHA256").unwrap(),
+        "aa614ccb8b468dd07033892bc36ad8190350b2d1c10e3b7506dcb2cf99110279"
+    );
+    loader(&mut g, "LEGACY", PROGRAM, Some(w.vault));
+    let (old, _forks) = local_bank(&g, "frozen-before");
+    let mut nonce = 0;
+    let prepared = step(
+        &old,
+        &payer,
+        &alt,
+        &mut nonce,
+        "frozen_RS01",
+        vec![direct()],
+    );
+    assert_eq!(prepared.status, Ok(()));
+    let receipt = old.get_account(&target(1)).unwrap();
+    assert_eq!(receipt.data()[11], 2);
+    assert_eq!(receipt.data()[803], 1);
+    assert_eq!(
+        [0, 1, 2, 3].map(|i| u64at(receipt.data(), 804 + i * 8)),
+        [GAP, GAP, OUTPUT, OUTPUT]
+    );
+    for id in (0..16)
+        .map(target)
+        .chain([payer.pubkey(), JITO_POOL, JITO_MINT, key(202), key(203)])
+    {
+        g.accounts.insert(id, old.get_account(&id).unwrap().into());
+    }
+    put64(&mut g.accounts.get_mut(&JITO_POOL).unwrap().data, 410, 250);
+    loader(&mut g, "PIV", PROGRAM, Some(w.vault));
+    let (bank, _forks) = local_bank(&g, "frozen-after");
+    let get = |k| bank.get_account(&k).unwrap();
+    assert_eq!(get(target(1)), receipt);
+    let prior = w.recipients.map(|k| get(k).lamports());
+    let cash = OUTGOING - GAP + OUTPUT;
+    assert_eq!(get(target(12)).lamports(), g.rent.minimum_balance(0) + cash);
+    let [h, team, kif] = [5900, 1950, 200].map(|bps| value(cash, bps, 8050));
+    let settled = step(
+        &bank,
+        &payer,
+        &alt,
+        &mut nonce,
+        "frozen_SD01",
+        vec![settle(&w)],
+    );
+    assert_eq!(settled.status, Ok(()));
+    assert_eq!(
+        w.recipients.map(|k| get(k).lamports()),
+        [prior[0] + h, prior[1] + team]
+    );
+    let integrated = step(
+        &bank,
+        &payer,
+        &alt,
+        &mut nonce,
+        "frozen_IP01",
+        vec![integrate()],
+    );
+    assert_eq!(integrated.status, Ok(()));
+    let c = Config::read(&get(target(0)));
+    assert_eq!(
+        c.n[1],
+        OPEN_HWM + value(GROSS, 1950, 10_000) + cash - h - team - kif + OUTGOING - GAP
+    );
+    assert_eq!(c.n[7], PRIOR_KIF + kif);
+    assert_eq!(c.n[9], OPEN_HWM + OUTGOING - GAP);
+    assert_eq!(get(target(1)).data()[11], 0);
+    emit(
+        json!({"kind":"frozen_direct","frozen_fee_bps":15,"current_fee_bps":250,
+        "debit":GAP,"received":OUTPUT,"htfp":h,"team":team,"kif":kif,"hwm":c.n[1],"idle":true}),
+    );
 }
 
 #[test]

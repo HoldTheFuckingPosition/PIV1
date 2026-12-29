@@ -1,5 +1,5 @@
 //! Permissionless immediate SOL withdrawal from the authenticated Jito reserve.
-//! The cost hypothesis applies only to new prototype withdrawals.
+//! The inclusive cost ceiling applies only when opening a direct round.
 use crate::{
     accounts::{rent_floor, STAKE_PROGRAM_ID},
     errors::{Piv1Error, Piv1Result},
@@ -21,7 +21,7 @@ use anchor_lang::{
 };
 
 pub const SELECTOR: [u8; 8] = *b"PIV1RS01";
-pub const PROVISIONAL_COST_BPS: u64 = 15;
+pub const MAX_DIRECT_COST_BPS: u64 = 100;
 
 #[derive(Clone, Copy)]
 pub(crate) struct Quote {
@@ -42,10 +42,14 @@ pub(crate) fn quote(
     let cost = debit
         .checked_sub(q.receipt.actual_native_output_lamports)
         .ok_or(Piv1Error::InvalidCustodyObservation)?;
-    // A u64 widened to u128 times at most 10,000 always fits.
-    if u128::from(fee.numerator) * 10_000
-        > u128::from(fee.denominator) * u128::from(PROVISIONAL_COST_BPS)
-        || u128::from(cost) * 10_000 > u128::from(debit) * u128::from(PROVISIONAL_COST_BPS)
+    // Compare both fractions exactly. Never round a percentage into admission.
+    let scale = |value: u64, factor: u64| {
+        u128::from(value)
+            .checked_mul(u128::from(factor))
+            .ok_or(Piv1Error::ArithmeticOverflow)
+    };
+    if scale(fee.numerator, 10_000)? > scale(fee.denominator, MAX_DIRECT_COST_BPS)?
+        || scale(cost, 10_000)? > scale(debit, MAX_DIRECT_COST_BPS)?
     {
         return Err(Piv1Error::ReserveCostExceeded);
     }
@@ -198,7 +202,7 @@ mod tests {
             denominator: 1000,
         };
         for (gap, units, fee_units, debit, received) in
-            [(4113, 3066, 4, 4113, 4108), (1000, 745, 1, 999, 998)]
+            [(4113, 3066, 4, 4113, 4108), (1000, 745, 1, 999, 998), (100, 75, 1, 100, 99)]
         {
             let q = quote(held, total, supply, gap, fee).unwrap();
             assert_eq!(
@@ -212,7 +216,7 @@ mod tests {
             );
         }
         assert!(matches!(
-            quote(held, total, supply, 100, fee),
+            quote(held, total, supply, 99, fee),
             Err(Piv1Error::ReserveCostExceeded)
         ));
         assert!(matches!(
@@ -222,11 +226,58 @@ mod tests {
                 supply,
                 4113,
                 RawFee {
-                    numerator: 16,
+                    numerator: 101,
                     denominator: 10000
                 }
             ),
             Err(Piv1Error::ReserveCostExceeded)
         ));
+    }
+}
+
+#[cfg(test)]
+mod release_tests {
+    use super::*;
+
+    #[test]
+    fn exact_cap_is_inclusive_and_zero_fee_encodings_remain_valid() {
+        let fee = |numerator, denominator| RawFee { numerator, denominator };
+        for zero in [fee(0, 0), fee(0, 10_000)] {
+            let q = quote(10_000, 10_000, 10_000, 200, zero).unwrap();
+            assert_eq!(q.receipt.actual_native_output_lamports, 200);
+        }
+        let q = quote(10_000, 10_000, 10_000, 200, fee(100, 10_000)).unwrap();
+        assert_eq!(q.fee_units, 2);
+        assert_eq!(q.receipt.minimum_native_output_lamports, 198);
+        // As close as one lamport over the all-in bound with a permitted fee.
+        assert!(matches!(quote(10_000, 10_000, 10_000, 199, fee(1, 100)),
+            Err(Piv1Error::ReserveCostExceeded)));
+        for malformed in [fee(1, 0), fee(2, 1)] {
+            assert!(matches!(quote(10_000, 10_000, 10_000, 200, malformed),
+                Err(Piv1Error::InvalidCustodyObservation)));
+        }
+        let max = u64::MAX;
+        assert!(quote(max, max, max, 10_000, fee(max / 100, max)).is_ok());
+        assert!(matches!(quote(max, max, max, 10_000, fee(max / 100 + 1, max)),
+            Err(Piv1Error::ReserveCostExceeded)));
+    }
+
+    #[test]
+    fn historical_ratio_boundary_and_full_position_rounding() {
+        let fee = RawFee { numerator: 1, denominator: 1_000 };
+        for (gap, output, accepted) in [(199, 197, false), (200, 198, true),
+            (210, 207, false), (1_000, 998, true)]
+        {
+            let args = (857_021_666, 4_476_707_693_494, 3_336_172_141_495);
+            let derived = derive_receipt(args.0, args.1, args.2, gap, fee).unwrap().receipt;
+            assert_eq!((derived.official_book_debit_lamports, derived.actual_native_output_lamports),
+                (gap, output));
+            let result = quote(args.0, args.1, args.2, gap, fee);
+            if accepted {
+                assert_eq!(result.unwrap().receipt, derived);
+            } else {
+                assert!(matches!(result, Err(Piv1Error::ReserveCostExceeded)));
+            }
+        }
     }
 }

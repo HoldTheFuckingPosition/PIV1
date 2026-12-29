@@ -1012,3 +1012,47 @@ fn settlement_credits_the_immutable_guardian_snapshot_after_live_rotation() {
     assert_eq!(fixture.rewards[0].claimable_lamports, 100);
     assert_eq!(fixture.rewards[1].claimable_lamports, 100);
 }
+
+#[test]
+fn earned_claims_survive_two_empty_periods_and_a_later_heartbeat() {
+    let mut f = fixture(OUTGOING_GROSS, &[0]);
+    f.config.accounted_pending_jitosol_units = 0;
+    // Each period has a new liquid contribution and 200 net KIF lamports.
+    // Period 0 creates a real earned claim. Period 3 activates a different key.
+    for (period, (bitmap, compound, carry, debt)) in
+        [(1, 0, 0, 201), (0, 100, 100, 201), (0, 150, 150, 201), (2, 0, 0, 551)]
+            .into_iter().enumerate()
+    {
+        let sequence = period as u64;
+        let now = PREPARED_AT + period as i64 * KIF_PERIOD_SECONDS;
+        if period == 3 {
+            let current = piv1::state::timing::derive_kif_period(f.config.kif_anchor_timestamp, now).unwrap();
+            assert_eq!(current.id, sequence);
+            f.rewards[1].record_activity(&f.registry, 1, current.id).unwrap();
+        }
+        f.config.accounted_pending_sol_lamports = OUTGOING_GROSS;
+        let input = liquid_open_input(&f.config, now);
+        open_distribution(&mut f.config, &mut f.round, &f.registry, &f.rewards, input).unwrap();
+        assert_eq!(f.round.kif_eligibility_bitmap, bitmap);
+        assert_eq!(settle(&mut f), SettlementOutcome::Settled);
+        assert_eq!(f.round.actual_kif_allocation_lamports, 200);
+        assert_eq!(f.round.actual_zero_active_kif_compound_lamports, compound);
+        assert_eq!(f.config.collective_kif_carry_lamports, carry);
+        assert_eq!(f.config.kif_claim_liability_lamports, debt);
+        assert_eq!(f.rewards[0].claimable_lamports, 201);
+        assert_eq!(f.rewards[1].claimable_lamports, debt - 201);
+        let recognition = PendingIntegrationInput {
+            sequence,
+            completed_at: now + 1,
+            integrated_pending_sol_lamports: OUTGOING_GROSS,
+            integrated_pending_jitosol_units: 0,
+            contribution_value_lamports: OUTGOING_GROSS,
+            new_accounted_historical_jitosol_units: f.config.accounted_historical_jitosol_units,
+            new_accounted_historical_sol_lamports: f.config.accounted_historical_sol_lamports,
+            new_protected_hwm_lamports: f.config.protected_principal_hwm_lamports + OUTGOING_GROSS,
+        };
+        integrate_pending_and_complete(&mut f.config, &mut f.round, recognition).unwrap();
+    }
+    assert_eq!(f.config.cumulative_zero_active_kif_compound_lamports, 250);
+    assert_eq!(f.config.cumulative_kif_credited_lamports, 551);
+}

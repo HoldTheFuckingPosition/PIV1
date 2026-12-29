@@ -1245,7 +1245,8 @@ fn randomized_model_based_instruction_orderings_preserve_lifecycle_invariants() 
                         world.config.accounted_pending_sol_lamports = if action == 0 {
                             OUTGOING
                         } else if action == 12 {
-                            rng.bounded(3_000)
+                            // Include tiny positive gaps that can exceed the inclusive 1% cap.
+                            if seed_index % 4 == 0 { OUTGOING - 100 } else { rng.bounded(3_000) }
                         } else {
                             1_000
                         };
@@ -1283,7 +1284,7 @@ fn randomized_model_based_instruction_orderings_preserve_lifecycle_invariants() 
                     };
                     if let Some(receipt) = reserve {
                         let debit = receipt.official_book_debit_lamports;
-                        if (debit - receipt.actual_native_output_lamports) * 10_000 > debit * 15 {
+                        if (debit - receipt.actual_native_output_lamports) * 10_000 > debit * 100 {
                             let idle = (world.config.clone(), world.round, world.rewards, legs);
                             assert_eq!(open_distribution(&mut world.config, &mut world.round,
                                 &world.registry, &world.rewards, input), Err(Piv1Error::ReserveCostExceeded), "{context}");

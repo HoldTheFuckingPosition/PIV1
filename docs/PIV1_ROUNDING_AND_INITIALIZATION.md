@@ -1,5 +1,7 @@
 # PIV1 rounding and direct initialization
 
+This historical record and its commands apply to the [28 December tree](https://github.com/HoldTheFuckingPosition/PIV1/tree/d2f809065f0e5d08770df3780dfd688000d17bc0). See the [current release](PIV1_RELEASE.md) for the replacement image, direct limit and build commands. SP02 and direct Config V2 / Idle V3 initialization remain supported.
+
 ## Public Testnet on 28 December 2026
 
 **Verified on Solana Testnet.** Four of six Squads member keys approved the upgrade. Execution finalized at slot 481619232. The vault completed one liquid-funded cycle and returned to Idle V3. The signer covered 1 lamport of rounding on the full position. Placement preserved the book value and high-water mark at 1,150,005,289 lamports. Direct Config V2 and Idle V3 initialization passed in an isolated Agave Bank. The existing vault was never reinitialized.

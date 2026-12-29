@@ -173,11 +173,7 @@ fn dynamic_minimum_valid_insufficiency_zero_inverse_and_retry_clock_only() {
     assert_eq!(piv1::state::record_valid_insufficient_attempt(&mut legacy,&zero.inner.round(),piv1::state::ValidInsufficientAttemptInput{
         attempted_at:1_000_000,historical_value_lamports:2_000_000,pending_sol_snapshot_lamports:0,
         computed_jitosol_target_units:0,validated_technical_minimum_units:51}),Err(Piv1Error::ZeroTarget));assert_eq!(legacy,before);
-    if cfg!(feature="testnet-direct-reserve-prototype") {
-        reject(zero, Some(err(Piv1Error::InvalidSwapInput)));
-    } else {
-        insufficient(&mut zero);
-    }
+    reject(zero, Some(err(Piv1Error::InvalidSwapInput)));
 }
 #[test]
 fn real_source_state_record_capacity_and_operational_rent_are_required_before_cooldown() {

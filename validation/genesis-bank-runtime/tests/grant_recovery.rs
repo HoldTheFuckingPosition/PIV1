@@ -12,7 +12,6 @@ const LOSS: u64 = 77;
 const PROPOSAL_INDEX: u64 = 19;
 const VAULT_INDEX: u8 = 7;
 const ELF: &str = "aa614ccb8b468dd07033892bc36ad8190350b2d1c10e3b7506dcb2cf99110279";
-const DECEMBER_ELF: &str = "32fa3b5a0207a9e13f1c947d75044093607385958e6a09969cf3468e20c2e43d";
 const SQUADS_ELF: &str = "95d0811d25f9df7d21f230e34ce93fcb37d22a9b4fe1365f07cd339e9ad165f1";
 
 pub(super) struct Members {
@@ -285,7 +284,23 @@ pub(super) fn approve_action(
     };
     if upgrade {
         // The small Loader message fits in a direct Squads creation.
-        let mut args = vec![VAULT_INDEX, 0];
+        // The current Testnet copy retains Vault 0. Earlier synthetic fixtures
+        // use index 7. Derive and check the actual signer before any vote.
+        let vault_index = [0, VAULT_INDEX]
+            .into_iter()
+            .find(|&index| {
+                Pubkey::find_program_address(
+                    &[b"multisig", ms.as_ref(), b"vault", &[index]],
+                    &SQUADS,
+                )
+                .0 == w.vault
+            })
+            .expect("unrecognized Squads vault");
+        assert!(ix
+            .accounts
+            .iter()
+            .any(|m| m.is_signer && m.pubkey == w.vault));
+        let mut args = vec![vault_index, 0];
         args.extend(vec_bytes(&compact));
         args.push(0);
         act(
@@ -736,6 +751,23 @@ fn scenario(partial: bool) {
         let pending_leg = rd(&bank, target(1));
         assert_eq!(u64at(pending_leg.data(), 241), target_units);
         assert_eq!(u64at(pending_leg.data(), 241 + 10 * 8), LOSS);
+        // A resumed WithdrawalActive leg must use ordinary FL01. A valid
+        // RC01 must reach its lifecycle check and leave the live leg intact.
+        assert_eq!(pending_leg.data()[11], 1);
+        let before = economic(&bank);
+        let mut collection = members.replace_roles(finalize(1));
+        collection.data[..8].copy_from_slice(b"PIV1RC01");
+        send_checked(
+            &bank,
+            &payer,
+            None,
+            &alt,
+            collection,
+            "RC01-outside-recovery",
+            &mut n,
+            Some(6034),
+        );
+        assert!(before == economic(&bank));
         let leader = SlotLeader {
             id: key(246),
             vote_address: key(247),
@@ -973,7 +1005,8 @@ fn scenario(partial: bool) {
     let book = value(final_cfg.n[2], total, supply) + dust;
     assert_eq!(book, final_cfg.n[1]);
     assert_eq!(dust, 1);
-    let place = env::var("PIV_LIFECYCLE_PIV_SHA256").unwrap() == DECEMBER_ELF;
+    // SP02 was introduced after the archive. Every candidate must execute it.
+    let place = env::var_os("PIV1_CANDIDATE_SHA256").is_some();
     if place {
         place_copy(&bank, &payer, &alt, &mut n, dust);
         let mut placed = final_cfg.clone();
@@ -1009,9 +1042,169 @@ fn scenario(partial: bool) {
 #[test]
 fn genuine_squads_resumes_both_incidents() {
     let expected = env::var("PIV1_CANDIDATE_SHA256").unwrap_or_else(|_| ELF.to_owned());
-    assert!(matches!(expected.as_str(), ELF | DECEMBER_ELF));
     assert_eq!(env::var("PIV_LIFECYCLE_PIV_SHA256").unwrap(), expected);
     assert_eq!(env::var("PIV_LIFECYCLE_CALLER_SHA256").unwrap(), SQUADS_ELF);
     scenario(false);
     scenario(true);
+}
+
+// One synthetic, fully backed V2/V3 ledger. All subsequent economic changes
+// are signed local transactions. Only the local Clock is advanced by hand.
+#[test]
+fn retry_and_guardian_periods() {
+    const FIRST: u64 = 4_320_000;
+    const SECOND: u64 = 5_184_000;
+    const THIRD: u64 = 7_776_000;
+    let payer = Keypair::new();
+    let members = Members::new();
+    let (w, mut g, _) =
+        super::direct_reserve::seeded_world(&payer, &Keypair::new(), 1_500_000_000, false, 10);
+    members.initialize(&w, &mut g);
+    // Stress the delayed path using a synthetic 1/2 stake withdrawal fee.
+    // The 1.5 SOL target then redeems less than the runtime minimum of 1 SOL.
+    let pool = &mut g.accounts.get_mut(&JITO_POOL).unwrap().data;
+    assert_eq!((u64at(pool, 365), u64at(pool, 373)), (1, 0));
+    put64(pool, 365, 2);
+    put64(pool, 373, 1);
+    g.accounts.get_mut(&target(11)).unwrap().lamports += 10_000_000;
+    let alt = table(
+        &mut g,
+        [prepare(), cycle_prepare(), settle(&w), integrate()]
+            .into_iter()
+            .flat_map(|ix| members.replace_roles(ix).accounts)
+            .map(|m| m.pubkey)
+            .collect(),
+    );
+    let (bank, _forks) = local_bank(&g, "periods");
+    let clock = |ts: u64| {
+        let mut c = bank.clock();
+        c.unix_timestamp = ts.try_into().unwrap();
+        bank.set_sysvar_for_tests(&c);
+    };
+    let config = || Config::read(&rd(&bank, target(0)));
+    let mut nonce = 0;
+    let mut call = |label, ix, member, error| {
+        send_checked(
+            &bank,
+            &payer,
+            member,
+            &alt,
+            members.replace_roles(ix),
+            label,
+            &mut nonce,
+            error,
+        );
+    };
+    let mut expected = config();
+    assert_eq!((expected.n[7], expected.n[8]), (1_234, 0));
+    let economic = || {
+        (1..16)
+            .filter(|i| !(3..9).contains(i))
+            .map(target)
+            .chain(members.rewards.map(|r| r.0))
+            .chain(w.recipients)
+            .chain([JITO_POOL, JITO_MINT, key(202), key(203), source(0)])
+            .map(|k| rd(&bank, k))
+            .collect::<Vec<_>>()
+    };
+    let original = economic();
+    for (time, error) in [
+        (FIRST - 86_400, None),
+        (FIRST - 1, Some(6039)),
+        (FIRST, None),
+    ] {
+        clock(time);
+        call("technical-insufficiency", prepare(), None, error);
+        if error.is_none() {
+            expected.insufficient = Some(time);
+        }
+        assert_eq!(config(), expected);
+        assert!(original == economic());
+    }
+    // A genuine deposit makes a liquid preparation viable immediately, even
+    // at the timestamp of the most recent technical insufficiency record.
+    for (period, ts) in [(1, FIRST), (2, SECOND), (3, THIRD)] {
+        let mut ds = deposit_sol(if period == 1 {
+            1_500_000_000
+        } else {
+            20_000_000
+        });
+        ds.accounts[4].pubkey = payer.pubkey();
+        call("voluntary-pending", ds, None, None);
+        if period > 1 {
+            call(
+                "period-local-backing",
+                solana_system_interface::instruction::transfer(&payer.pubkey(), &key(202), SOL),
+                None,
+                None,
+            );
+            call("period-update-pool", update_pool(), None, None);
+        }
+        if period == 2 {
+            clock(ts - 1);
+            let before = (config(), economic());
+            call("ten-days-minus-one", cycle_prepare(), None, Some(6038));
+            assert!(before == (config(), economic()));
+        }
+        clock(ts);
+        if period == 3 {
+            for i in 0..3 {
+                let mut hb = cycle_heartbeat(&w, i);
+                let signer = &members.keys[5 - i as usize];
+                if i == 0 {
+                    hb.accounts[9].pubkey = members.keys[0].pubkey();
+                    let before = economic();
+                    call(
+                        "wrong-guardian",
+                        hb.clone(),
+                        Some(&members.keys[0]),
+                        Some(6067),
+                    );
+                    assert!(before == economic());
+                }
+                hb.accounts[9].pubkey = signer.pubkey();
+                call("signed-heartbeat", hb, Some(signer), None);
+            }
+        }
+        let prior = config();
+        let gross = if period == 1 { 2 * SOL } else { 19_000_000 };
+        let pool = prior.n[8] + gross / 50;
+        let compound = if period < 3 { pool / 2 } else { 0 };
+        let award = if period == 3 { pool / 3 } else { 0 };
+        let carry = pool - compound - 3 * award;
+        for (name, ix) in [
+            ("PD01", cycle_prepare()),
+            ("SD01", settle(&w)),
+            ("IP01", integrate()),
+        ] {
+            call(name, ix, None, None);
+        }
+        let current = config();
+        assert_eq!(current.prepared, Some(ts));
+        assert_eq!(current.insufficient, Some(FIRST));
+        assert_eq!(current.n[10] - prior.n[10], gross);
+        assert_eq!(
+            current.n[1] - prior.n[1],
+            prior.n[5] + value(gross, 1950, 10_000) + compound
+        );
+        assert_eq!(current.n[17] - prior.n[17], compound);
+        assert_eq!(current.n[7], 1_234 + 3 * award);
+        assert_eq!(current.n[8], carry);
+        assert_eq!(
+            bank.get_balance(&target(13)),
+            g.rent.minimum_balance(0) + current.n[7] + carry
+        );
+        assert_eq!(rd(&bank, target(1)).data()[11], 0);
+        for (i, (reward, _)) in members.rewards.iter().enumerate() {
+            let claim = if i == 0 { 1_234 } else { 0 } + if i < 3 { award } else { 0 };
+            let account = rd(&bank, *reward);
+            assert_eq!([60, 68].map(|at| u64at(account.data(), at)), [claim; 2]);
+        }
+        emit(
+            json!({"kind":"kif_period","synthetic_clock":true,"period":period,
+            "timestamp":ts,"active":if period==3 {3} else {0},"prior_claim":1234,
+            "net_kif":gross/50,"prior_carry":prior.n[8],"compound":compound,
+            "per_guardian":award,"liability":current.n[7],"carry":carry,"hwm":current.n[1]}),
+        );
+    }
 }

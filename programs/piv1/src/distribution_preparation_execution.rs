@@ -65,7 +65,7 @@ fn dispatch<'info>(program: &Pubkey, a: &[AccountInfo<'info>], data: &[u8], avai
     emit: impl FnOnce(PreparationEvent)) -> ProgramResult {
     let direct = data.get(..8) == Some(reserve::SELECTOR.as_slice());
     let index = if direct {
-        if !cfg!(feature = "testnet-direct-reserve-prototype") || data != b"PIV1RS01\x01" {
+        if data != b"PIV1RS01\x01" {
             return Err(ProgramError::InvalidInstructionData);
         }
         None
@@ -278,7 +278,6 @@ fn prepare(program: &Pubkey, clock: &Clock, rent: &Rent, a: &[AccountInfo<'_>], 
     let carry = c.next_cycle_yield_lamports.min(outgoing - pending);
     let budget=outgoing-pending-carry;
     if withdrawal_index.is_some()
-        && (cfg!(feature = "testnet-direct-reserve-prototype") || authenticated.distribution().version >= crate::state::ActiveDistribution::SWAP_VERSION)
         && budget < crate::integrations::liquidity::DELAYED_SHORTFALL_THRESHOLD_LAMPORTS {
         return Err(error(Piv1Error::InvalidSwapInput));
     }

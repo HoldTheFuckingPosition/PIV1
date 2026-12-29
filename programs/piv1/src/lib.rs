@@ -8,6 +8,10 @@
 //! serialization/events and pinned Solana APIs remain in use. Ordinary host
 //! processing rejects execution; explicit host seams model payment and rollback.
 
+// Keep the retired principal experiment out of all deployable images.
+#[cfg(all(target_os = "solana", feature = "testnet-initial-principal-rounding"))]
+compile_error!("historical Testnet rounding is not a release feature");
+
 pub mod accounts;
 pub mod recovery_execution;
 mod allocation_budget;

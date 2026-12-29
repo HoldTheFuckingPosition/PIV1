@@ -1,56 +1,42 @@
-# December Testnet observation and local qualification
+# PIV1 Testnet observation and route checks
 
 ## Watch once
 
-From the repository root, install the pinned SDK once with `npm ci --prefix spikes/task-0.4-jito --ignore-scripts`. Then run
+Install the pinned dependencies with `npm ci --prefix spikes/task-0.4-jito --ignore-scripts`. From the repository root, run one read-only observation.
 
 ```bash
 node validation/grant-review/observe-current.cjs
 ```
 
-The [observer](../validation/grant-review/observe-current.cjs) reads one finalized Testnet bank including Clock. It verifies the [28 December 2026 installation](PIV1_ROUNDING_AND_INITIALIZATION.md), dependencies, Squads index 4, executed proposal, Vault 0, membership, custody, KIF, recipients and pool. Fee and rent estimates are separate RPC reads. The fee sample is an unsigned empty message. There is no wallet, submission or polling.
+The [observer](../validation/grant-review/observe-current.cjs) checks the Testnet genesis and one finalized bank including Clock. It authenticates [the current image](PIV1_RELEASE.md), the executed Squads transaction and proposal at index 5, Vault 0, membership, custody, KIF, recipients and pool. Rent and fee queries are separate estimates. The fee sample is an unsigned empty message. The observer loads no wallet and sends no transactions. It exits after one observation.
 
-Use the reported slot and UTC time. Amounts are lamports or raw JitoSOL units. Native vault amounts exclude each recorded technical reserve. `OBSERVED` identifies an authenticated snapshot. Check `limits` and `nextAction` even on success. A stale pool or clock, absent input, transport failure, custody discrepancy or identity mismatch returns a nonzero exit. Refresh after any change. Never substitute an RPC digest for a release pin. Both November 30 tools (`observe-testnet.cjs` and `capture-upgrade.cjs`) intentionally refuse this image.
-
-Ten days after successful preparation is the earliest cadence boundary. The 24-hour cooldown limits another authenticated technical insufficiency record. A viable preparation still needs fresh yield, Idle, unpaused custody and a feasible route. There is no guaranteed execution date.
+Read `limits` and `nextAction` even when `status` is `OBSERVED`. Use the reported slot and UTC time. Amounts are lamports or raw JitoSOL units. The reported economic SOL balances exclude technical reserves. Stop on a nonzero exit, stale or missing inputs, custody discrepancies or mismatched identities. Obtain a fresh observation after any change. Never learn deployment pins from the endpoint being checked.
 
 ## Funding decision
 
-Run `node validation/grant-review/route-cost.cjs` offline for integer quotes, constraints and the blocked launch preflight. Compare the [dispatcher](../programs/piv1/src/instruction_boundary.rs), [preparation gates](../programs/piv1/src/distribution_preparation_execution.rs) and [Bank calls](../validation/genesis-bank-runtime/tests/readiness_routes.rs). The shortfall is outgoing less eligible pending SOL and prior yield, floored at zero.
+The [release build](PIV1_RELEASE.md#reproduce) computes outgoing obligations after flooring the gross shares. It uses eligible pending SOL and then prior-cycle yield. The remaining positive shortfall selects the withdrawal path. Run `node validation/grant-review/route-cost.cjs` offline to compare exact integer projections with the historical December and old default profiles.
 
-| Shortfall in lamports | December Testnet | Default V3 |
+| Shortfall in lamports | New round | Preconditions |
 | --- | --- | --- |
-| 0 | Liquid PD01 | Liquid PD01 |
-| 1 through 1,499,999,999 | Direct RS01 subject to reserve and provisional 15 bps limit | No supported route |
-| 1,500,000,000 or more | Delayed PW01 subject to stake, rent and coverage | Same |
+| 0 | Liquid PD01 | Positive obligations, adequate liquid funding and replacement coverage |
+| 1 through 1,499,999,999 | Direct RS01 | Positive input and output, both 100 bp ceilings, reserve and coverage |
+| At least 1,500,000,000 | Delayed PW01 | Stake capacity, temporary rent, protected withdrawal and eventual inactivity |
 
-PD01 refuses a positive gap (6145). PW01 refuses a smaller V3 gap (6074). The default program rejects RS01 as invalid instruction data. The retired JS01 cannot open a round. Settlement of old receipts, recovery, migration and principal placement supply no alternative preparation. Cargo has empty default features and no separate production profile.
+PD01 rejects a positive gap (6145). PW01 rejects a smaller V3 gap (6074). A wrong route cannot select the retired DEX, a subsidy or a new clock. [Compiled entrypoints](../programs/piv1/src/distribution_preparation_execution.rs) · [Local Bank cases](../validation/genesis-bank-runtime/tests/readiness_routes.rs)
 
-At the historical December ratio with an illustrative 1/1000 fee, a gap of 1 admits no input, 2 yields no SOL, and 100 and 1,000 cost 3 and 2 lamports respectively. Both exceed the trial cap. At 16,839 the debit is 16,839 for 12,549 units. The fee consumes 13 units. Output is 16,821 and cost is 18 including one rounding lamport. A reserve with only 16,820 available fails until replenished. At the delayed boundary the Bank requires operational rent and an eligible source. The quote projects one leg before cooldown. Only liquid resources enter escrow at preparation.
+| Gate | Next action |
+| --- | --- |
+| Cadence 6038 | Recheck after the last successful preparation plus 864,000 seconds. |
+| Technical insufficiency 6039 | Wait until the last valid insufficient attempt plus 86,400 seconds to record another insufficiency. A viable preparation need not wait for this retry clock. |
+| Stale pool 6046 | Wait for maintenance and authenticate the current epoch again. |
+| No positive input 6074, zero output or excessive cost 6077 | Wait for changed yield, fees or conversion. Inspect both exact fractions. |
+| Inadequate reserve 6076 | Requote after liquidity returns. Rent is protected. |
+| Operational funding 6020 or missing source | Check separate leg rent, delegation minimum and authentic source capacity. |
 
-**Open decision.** Accept waiting under the default rules or separately qualify a production direct route with an explicit cost and liquidity policy. Waiting can be indefinite without further contributions. A real increase in the gap to the delayed threshold still requires rent, stake capacity and eventual inactivity. Direct support would add pool and cost exposure and can still refuse tiny amounts. An ordinary permanent DS01 contribution of one lamport closed a one-lamport gap in both Banks and was integrated once. No automatic top-up or sponsor debit exists for this gap.
+At the historical ratio used by the Agave suite, the 16,839-lamport debit delivers 16,821. With only 16,820 available the withdrawal fails, then succeeds after local replenishment. A delayed quote projects a single split before cooldown. Only actual collected funds can settle. A positive estimate never authorizes a submission.
 
-## Local checks
+A voluntary DS01 contribution bundled with PD01 is permanent if the bundle succeeds, even when a stale quote made that contribution unnecessary. If preparation fails, both instructions roll back together. The payer can still incur a network fee. Neither the observer nor the program initiates a top-up.
 
-Use Node 24.19.0, Rust 1.97.1 and [Anza platform-tools v1.54](PIV1_ROUNDING_AND_INITIALIZATION.md#reproduction). The first test below is offline. The second explicitly reads Testnet. For the default build remove only the two feature switches in memory.
+## Reproduction and history
 
-```bash
-node --test validation/grant-review/route-cost.test.cjs
-node --test validation/grant-review/check-current.cjs
-export PIV1_PLATFORM_TOOLS="$HOME/.cache/solana/v1.54/platform-tools"
-script=validation/direct-reserve/build-sbpfv3.sh
-bash "$script" out/december
-bash -c "$(sed 's/--no-default-features --features testnet-bounded-recovery,testnet-direct-reserve-prototype//' "$script")" "$script" out/default
-runner=validation/grant-review/replay-bank.py
-for suite in routes recovery payment genesis; do
-  python3 "$runner" "$suite" --candidate out/december/reserve.so \
-    --sha256 32fa3b5a0207a9e13f1c947d75044093607385958e6a09969cf3468e20c2e43d
-done
-python3 "$runner" routes --candidate out/default/reserve.so \
-  --sha256 2cd389fd4c911b31a107bfda801edd48e3fa3df8a0845c72b9e82ec539b7d225
-python3 "$runner" recovery
-```
-
-- **Recovery.** [Both local incidents](../validation/genesis-bank-runtime/tests/grant_recovery.rs) start with a synthetic first collection and 77-lamport loss. After four genuine local Squads votes, the partial case executes the remaining pool and Stake leg. Collection fails in epochs 1–5, succeeds in epoch 6 and restores rent. Both cases settle and integrate once to Idle. December SP02 places the productive remainder with zero correction.
-- **Payment.** [Fresh local genesis](../validation/genesis-bank-runtime/tests/fresh_genesis.rs) uses the offline HTFP `sol-vault` address vector. With zero active guardians the System transfer adds 12,341 spendable lamports above unchanged rent. The receiver neither signs nor executes. This tests only PIV1 payment. The route fixtures use one active guardian.
-- **Blocked.** M4 remains **WAIVED_BY_FOUNDER - NON_BLOCKING - EXACT_SCOPE_UNVERIFIED**. M5 is **NOT READY**. Public D-114 stays suspended. Atomic startup, zero-active KIF treatment, direct cost policy, deployment identities, operational rent, independent guardian custody and recovery powers remain open for production. Four key approvals cannot establish independent operators.
+See [builds, current clients and Bank tests](PIV1_RELEASE.md#reproduce). The [December 28 tree](https://github.com/HoldTheFuckingPosition/PIV1/tree/d2f809065f0e5d08770df3780dfd688000d17bc0) retains the 15 bp profile, the historical default build without a small-gap route, and the index 4 observation. The [November tree](https://github.com/HoldTheFuckingPosition/PIV1/tree/f9714d1a2b6bab1106b7b3b14b386d1bc83325b1) retains index 3. Historical observers and pre-upgrade capture tools should refuse the current deployment. Public D-114 remains suspended.

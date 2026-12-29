@@ -1,4 +1,4 @@
-//! D111 Testnet-only exact same-round recovery and governed V2 migration.
+//! Bounded same-round recovery and governed V2 migration.
 //! No signer-only shortcut: the stored Squads instruction and current four votes
 //! are authenticated at the actual invocation, independently of the frozen KIF set.
 use std::rc::Rc;
@@ -24,7 +24,6 @@ fn governance_error(e:squads_execution::SquadsExecutionError)->ProgramError{
         squads_execution::SquadsExecutionError::State(e)=>error(e),_=>ProgramError::InvalidArgument }
 }
 pub fn process_instruction(program:&Pubkey,a:&[AccountInfo<'_>],data:&[u8])->ProgramResult{
-    if !cfg!(feature="testnet-bounded-recovery"){return Err(ProgramError::InvalidInstructionData);}
     if !cfg!(target_os="solana"){return Err(ProgramError::Custom(HOST_RUNTIME_UNAVAILABLE_CODE));}
     execute(program,a,data,Clock::get()?,Rent::get()?,get_stack_height(),
         |ix,infos,seeds|invoke_signed(ix,infos,seeds),get_return_data)
@@ -33,7 +32,6 @@ pub fn process_instruction(program:&Pubkey,a:&[AccountInfo<'_>],data:&[u8])->Pro
 pub fn process_with_host_callbacks<'i>(program:&Pubkey,a:&[AccountInfo<'i>],data:&[u8],clock:Clock,rent:Rent,
     stack_height:usize,invoke:impl FnMut(&Instruction,&[AccountInfo<'i>],&[&[&[u8]]])->ProgramResult,
     returned:impl FnOnce()->Option<(Pubkey,Vec<u8>)>)->ProgramResult{
-    if !cfg!(feature="testnet-bounded-recovery"){return Err(ProgramError::InvalidInstructionData);}
     execute(program,a,data,clock,rent,stack_height,invoke,returned)
 }
 fn distinct(a:&[AccountInfo<'_>])->ProgramResult{

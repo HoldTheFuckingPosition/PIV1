@@ -17,7 +17,6 @@ use anchor_lang::{prelude::{Pubkey,Clock,SolanaSysvar},AnchorDeserialize,AnchorS
 use piv1::{state::{ActiveDistribution,DistributionLifecycle,GuardianRegistry,GuardianReward},
     state::recovery::ResumeRecovery,accounts::DISTRIBUTION_DISCRIMINATOR};
 use support::kif_claim_custody::{envelope,BackingAccount,PROGRAM};
-#[cfg(feature="testnet-bounded-recovery")]
 use support::kif_claim_custody::key;
 use custody::*;
 use support::kif_claim_custody;
@@ -91,7 +90,6 @@ fn resume_world(loss:u64)->(custody::Fixture,Clock,usize,governance::Fixture,Vec
 fn run(c:&mut custody::Fixture,clock:Clock,data:&[u8])->Result<(),ProgramError>{let rent=c.rent.clone();
     c.with_infos(|a|piv1::recovery_execution::process_with_host_callbacks(&PROGRAM,a,data,clock,rent,2,
         |_,_,_|panic!("EscrowFunded resume has no CPI"),||None))}
-#[cfg(feature="testnet-bounded-recovery")]
 #[test]
 fn d111_exact_stored_four_votes_resume_loss_without_any_fund_movement(){
     for loss in [0,1,77,1000]{let(mut c,clock,_,_,data)=resume_world(loss);let before=c.clone();
@@ -128,7 +126,6 @@ fn transfer(ix:&Instruction,infos:&[anchor_lang::prelude::AccountInfo<'_>],_:&[&
     assert_eq!(&ix.data[..4],&2_u32.to_le_bytes());let amount=u64::from_le_bytes(ix.data[4..].try_into().unwrap());
     **infos[0].try_borrow_mut_lamports()?-=amount;**infos[1].try_borrow_mut_lamports()?+=amount;Ok(())
 }
-#[cfg(feature="testnet-bounded-recovery")]
 #[test]
 fn d111_recovered_production_settlement_integration_retains_loss_once_and_full_contribution(){
     for loss in [1,77,1000]{let(mut c,clock,b,_,data)=resume_world(loss);run(&mut c,clock.clone(),&data).unwrap();
@@ -162,7 +159,6 @@ fn d111_recovered_production_settlement_integration_retains_loss_once_and_full_c
     }
 }
 
-#[cfg(feature="testnet-bounded-recovery")]
 #[test]
 fn d111_collect_existing_inactive_leg_reserves_excess_and_stays_in_recovery(){
     let mut f=final_custody::Fixture::new(false);let mut r=f.round();r.version=2;
@@ -301,7 +297,6 @@ fn d111_ordinary_v3_tiny_no_incident_keeps_existing_dust_settlement(){
         let r=round(&f.custody);assert_eq!(r.lifecycle,DistributionLifecycle::Settled);
         assert_eq!(r.actual_allocated_outgoing_lamports,0);assert_eq!(r.actual_net_allocation_dust_lamports,1);assert!(r.recovery.is_none());}
 }
-#[cfg(feature="testnet-bounded-recovery")]
 #[test]
 fn d111_partial_resume_requires_collected_cash_and_authenticated_current_source(){
     use solana_stake_interface::state::StakeStateV2;
@@ -340,7 +335,6 @@ fn d111_partial_resume_requires_collected_cash_and_authenticated_current_source(
     }
 }
 
-#[cfg(feature="testnet-bounded-recovery")]
 #[test]
 fn d111_three_approved_accounting_examples_preserve_old_kif_and_reject_real_deficit(){
     for (loss,principal_value,extra_pending,expected,allowed) in [
@@ -396,7 +390,6 @@ fn finalize_host(f:&mut final_custody::Fixture,recovery:bool,immature:bool)->Res
             *infos[0].try_borrow_mut_data()?=Box::leak(Vec::new().into_boxed_slice());Ok(())
         }else{transfer(ix,infos,seeds)}},|_|{}))
 }
-#[cfg(feature="testnet-bounded-recovery")]
 #[test]
 fn d111_multiple_legs_loss_entry_immature_pause_and_closed_metadata_refusals(){
     use solana_stake_interface::state::StakeStateV2;
@@ -421,7 +414,6 @@ fn d111_multiple_legs_loss_entry_immature_pause_and_closed_metadata_refusals(){
     assert_eq!(r.cumulative_cooldown_losses_lamports,1);assert_eq!(r.recovery.unwrap().generation,1);assert_eq!(r.lifecycle,DistributionLifecycle::RecoveryRequired);
     let before=f.clone();assert!(finalize_host(&mut f,true,false).is_err());assert_eq!(f,before);
 }
-#[cfg(feature="testnet-bounded-recovery")]
 #[test]
 fn d111_new_committed_settlement_incident_invalidates_ack_even_without_new_loss(){
     let(mut c,clock,b,_,data)=resume_world(77);run(&mut c,clock.clone(),&data).unwrap();
@@ -436,10 +428,17 @@ fn d111_new_committed_settlement_incident_invalidates_ack_even_without_new_loss(
     for(i,(a,before))in c.accounts.iter().zip(&before.accounts).enumerate(){if i!=ROUND{assert_eq!(a,before);}}
 }
 
-#[cfg(not(feature="testnet-bounded-recovery"))]
 #[test]
-fn d111_default_build_cannot_dispatch_testnet_recovery(){
-    for data in [b"PIV1MR03\x01\x07".as_slice(),b"PIV1RR01\x01".as_slice(),b"PIV1RC01\x01".as_slice()]{
-        assert_eq!(piv1::instruction_boundary::process_instruction(&PROGRAM,&[],data),Err(ProgramError::InvalidInstructionData));
+fn release_rejects_truncated_recovery_before_any_effect() {
+    let (mut custody, clock, _, _, _) = resume_world(77);
+    let before = custody.clone();
+    for data in [b"PIV1MR03".as_slice(), b"PIV1RR01".as_slice()] {
+        assert_eq!(run(&mut custody, clock.clone(), data), Err(ProgramError::InvalidInstructionData));
+        assert_eq!(custody, before);
     }
+    let refused = piv1::withdrawal_finalization_execution::process_instruction_with_host_callbacks(
+        &PROGRAM, &[], b"PIV1RC01", || unreachable!(), || unreachable!(),
+        |_, _, _| unreachable!(), |_| unreachable!(),
+    );
+    assert_eq!(refused, Err(ProgramError::InvalidInstructionData));
 }

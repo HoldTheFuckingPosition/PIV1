@@ -1,23 +1,18 @@
 # PIV1 Testnet client
 
-The [unsigned encoder](hybrid-instructions.cjs) prepares instructions for the 30 November Testnet program. It checks the source hashes before encoding a public manifest. Its tests exercise the direct-reserve instruction, its account layout, the retired DEX entry path and historical migration compatibility.
+Use the [release checks](../../docs/PIV1_RELEASE.md#reproduce) for the shared image. The [unsigned encoder](hybrid-instructions.cjs) requires `--profile release --manifest PUBLIC_JSON_FILE` for the current Testnet program, exact pool accounts and six registered keys. With no explicit profile, its historical source checks target the November tree. The offline production binding check has no transaction transport.
 
-From the repository root, install the SDK versions recorded in the [npm lockfile](../../spikes/task-0.4-jito/package-lock.json) and run the six historical encoder tests on the November 30 revision `f9714d1`.
+From the repository root, install the locked SDK, test the clients and read one finalized Testnet view.
 
 ```bash
 npm ci --prefix spikes/task-0.4-jito --ignore-scripts
-node --test clients/cli/hybrid-instructions.test.cjs
-```
-
-To inspect the December 28 installation, use the [watch-only observer](../../docs/PIV1_TESTNET_OBSERVER.md) from the current tree. The November observer remains pinned to its original image.
-
-```bash
+node --test clients/cli/*.test.cjs
 node validation/grant-review/observe-current.cjs
 ```
 
 The encoder, observer and their dependencies reuse account decoders, layout definitions, manifest validation and packet budgets from the older CLI, genesis transport and rent-V2 clients. The SDK installation path and these source-pinned modules are retained for reproduction. The [initializer example](initializer-plan.example.json) illustrates the public input fields used at genesis. The [review guide](../../docs/PIV1_INDEPENDENT_REVIEW.md#reproduction-details) records which revisions qualified the earlier standalone planners.
 
-## Local rounding and initialization candidate
+## Rounding and initialization
 
 The [placement client](principal-placement.cjs) builds unsigned instructions for the candidate at the isolated Testnet program ID. The November 30 executable does not support the new selectors. The client never connects to an RPC or wallet.
 
@@ -26,7 +21,7 @@ The [placement client](principal-placement.cjs) builds unsigned instructions for
 | `PIV1SP01` | Place exactly the requested historical SOL. The 25-byte instruction requires zero loss. | External fee payer |
 | `PIV1SP02` | Place historical SOL. Cover the exact rounding difference within a signed cap. | External sponsor and fee payer, optionally the same account |
 | `PIV1IB01` | Integrate the initial pending position once when pending JitoSOL already has positive book value. | External fee payer |
-| `PIV1IB02` | Integrate the initial pending position and place its full recognized SOL in one instruction. | External sponsor and fee payer, optionally the same account |
+| `PIV1IB02` | PROVISIONAL. Integrate the initial pending position and place its full recognized SOL in one instruction. | External sponsor and fee payer, optionally the same account |
 
 Use `quotePlacement(request, state)` with decimal strings for all lamports, token units and epochs. The following example uses the fixed December 27 Testnet ratio and a synthetic opening position. The example cap applies only to this request.
 
